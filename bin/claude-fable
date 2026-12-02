@@ -18,6 +18,12 @@ CLAUDE_BIN="${CLAUDE_FABLE_CLAUDE:-claude}"
 
 fail() { echo "claude-fable: $*" >&2; exit 1; }
 
+# Editors that use this as a process wrapper (VS Code's claudeCode.claudeProcessWrapper)
+# pass their own claude program as the first argument.
+if [ $# -gt 0 ] && [ "${1#/}" != "$1" ] && [ "$(basename "$1")" = claude ] && [ -x "$1" ]; then
+  CLAUDE_BIN="$1"; shift
+fi
+
 command -v "$CLAUDE_BIN" >/dev/null || fail "Claude Code not found ($CLAUDE_BIN). Install it first."
 # Refuse to start without a key, instead of falling back to a Claude account.
 [ -n "$(bash -c "$KEY_COMMAND" 2>/dev/null)" ] || fail "no API key found. Store it first (see README)."
@@ -35,9 +41,11 @@ export ANTHROPIC_MODEL="$MODEL" ANTHROPIC_SMALL_FAST_MODEL="$MODEL"
 for tier in OPUS SONNET HAIKU FABLE; do export "ANTHROPIC_DEFAULT_${tier}_MODEL=$MODEL"; done
 
 json() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }
-# The key is fetched by Claude Code through apiKeyHelper, so it is never in the environment
-# that Claude's own tools inherit. availableModels rejects any other model, including a
-# server-side switch.
-SETTINGS="{\"apiKeyHelper\":$(json "$KEY_COMMAND"),\"model\":$(json "$MODEL"),\"availableModels\":[$(json "$MODEL")]}"
+# Written to this mode's own user settings on every start, not passed with --settings, because
+# editors pass their own --settings and only one is kept. The key is fetched by Claude Code
+# through apiKeyHelper, so it is never in the environment that Claude's own tools inherit.
+# availableModels rejects any other model, including a server-side switch.
+printf '{"apiKeyHelper":%s,"model":%s,"availableModels":[%s]}\n' \
+  "$(json "$KEY_COMMAND")" "$(json "$MODEL")" "$(json "$MODEL")" >"$CONFIG_DIR/settings.json"
 
-exec "$CLAUDE_BIN" --settings "$SETTINGS" "$@"
+exec "$CLAUDE_BIN" "$@"
