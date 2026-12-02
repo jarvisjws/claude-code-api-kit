@@ -1,0 +1,43 @@
+#!/bin/bash
+# Start Claude Code on the API key with one fixed model, apart from any Claude account.
+#
+# Settings (environment variables, all optional):
+#   CLAUDE_FABLE_BASE_URL     API address              (default https://aimasscloud.com)
+#   CLAUDE_FABLE_MODEL        the only model allowed   (default claude-fable-5-2)
+#   CLAUDE_FABLE_KEY_COMMAND  command that prints the key
+#                             (default: read Keychain item "claude-fable-api-key")
+#   CLAUDE_FABLE_HOME         Claude Code config folder for this mode (default ~/.claude-fable)
+#   CLAUDE_FABLE_CLAUDE       claude program to run    (default claude)
+set -euo pipefail
+
+BASE_URL="${CLAUDE_FABLE_BASE_URL:-https://aimasscloud.com}"
+MODEL="${CLAUDE_FABLE_MODEL:-claude-fable-5-2}"
+KEY_COMMAND="${CLAUDE_FABLE_KEY_COMMAND:-security find-generic-password -s claude-fable-api-key -w}"
+CONFIG_DIR="${CLAUDE_FABLE_HOME:-$HOME/.claude-fable}"
+CLAUDE_BIN="${CLAUDE_FABLE_CLAUDE:-claude}"
+
+fail() { echo "claude-fable: $*" >&2; exit 1; }
+
+command -v "$CLAUDE_BIN" >/dev/null || fail "Claude Code not found ($CLAUDE_BIN). Install it first."
+# Refuse to start without a key, instead of falling back to a Claude account.
+[ -n "$(bash -c "$KEY_COMMAND" 2>/dev/null)" ] || fail "no API key found. Store it first (see README)."
+
+mkdir -p "$CONFIG_DIR" && chmod 700 "$CONFIG_DIR"
+
+# Nothing from another account, provider or model setting may leak in.
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN \
+      CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY \
+      CLAUDE_CODE_SUBAGENT_MODEL
+export CLAUDE_CONFIG_DIR="$CONFIG_DIR"
+export ANTHROPIC_BASE_URL="$BASE_URL"
+export ANTHROPIC_MODEL="$MODEL" ANTHROPIC_SMALL_FAST_MODEL="$MODEL"
+# Every alias (opus, sonnet, haiku, fable) and background task resolves to the one model.
+for tier in OPUS SONNET HAIKU FABLE; do export "ANTHROPIC_DEFAULT_${tier}_MODEL=$MODEL"; done
+
+json() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }
+# The key is fetched by Claude Code through apiKeyHelper, so it is never in the environment
+# that Claude's own tools inherit. availableModels rejects any other model, including a
+# server-side switch.
+SETTINGS="{\"apiKeyHelper\":$(json "$KEY_COMMAND"),\"model\":$(json "$MODEL"),\"availableModels\":[$(json "$MODEL")]}"
+
+exec "$CLAUDE_BIN" --settings "$SETTINGS" "$@"

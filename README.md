@@ -1,78 +1,84 @@
-# Claude Code with Fable
+# Claude Code with Fable (API key, no login)
 
-Use Claude Fable through an Anthropic API key in Claude Code, in the terminal and in VS Code.
+Run Claude Code on Claude Fable with an API key. No Claude account and no login are needed, and the session uses only the one model you were given.
 
 中文版见 [README.zh.md](README.zh.md).
 
-## What you need
+## What you get
 
-- An Anthropic API key with access to Fable (given to you separately).
+- `claude-fable`: a command that starts Claude Code in API mode.
+  - Its own config folder (`~/.claude-fable`), so it never mixes with a Claude account you may also use. Your normal `claude` is unaffected.
+  - Locked to one model (`claude-fable-5-2`). The main chat, subagents (even when they ask for `opus` or `haiku`) and background tasks all use it; any other model is refused.
+  - The key is read from the Keychain each time. It is not stored in any file and is not visible to the commands Claude runs.
+  - Refuses to start if the key is missing, instead of falling back to anything else.
+- `scripts/check-key.sh`: checks the key and the model.
+- `scripts/test-launcher.sh`: end-to-end check of all of the above.
+
+## You need
+
+- The API key and API address you were given (the address defaults to `https://aimasscloud.com`).
 - Claude Code installed: <https://code.claude.com/docs/en/setup>
-- For VS Code: the **Claude Code** extension (publisher: Anthropic).
+- macOS (for Linux / Windows see below).
 
-The terminal `claude` and the VS Code extension read the same settings file (`~/.claude/settings.json`), so you configure once and both use Fable.
+## Setup
 
-## 1. Store the key (macOS)
-
-Keep the key in the Keychain, not in a file or your shell profile:
+**1. Store the key in the Keychain**
 
 ```bash
 security add-generic-password -a "$USER" -s claude-fable-api-key -w
-# paste the key when prompted
 ```
 
-Check it works:
+Paste the key when asked (twice); it is not shown on screen.
+
+**2. Check the key**
 
 ```bash
 ./scripts/check-key.sh
-# OK: key works, model claude-fable-5-1 answered.
+# OK: key works, model claude-fable-5-2 answered.
 ```
 
-## 2. Point Claude Code at the key and the model
-
-Add these two lines to `~/.claude/settings.json` (create the file if it does not exist; keep any other settings you already have):
-
-```json
-{
-  "apiKeyHelper": "security find-generic-password -s claude-fable-api-key -w",
-  "model": "claude-fable-5-1"
-}
-```
-
-- `apiKeyHelper` runs that command to fetch the key each time; the key never sits in the settings file.
-- `model` makes Fable the default. You can still switch inside a session with `/model`.
-
-If you previously signed in to Claude Code with a Claude.ai subscription, run `/logout` once so the API key is used.
-
-## 3. Verify
-
-Terminal:
+**3. Install the command**
 
 ```bash
-claude
+mkdir -p ~/.local/bin
+cp bin/claude-fable ~/.local/bin/
+# make sure ~/.local/bin is on your PATH
 ```
 
-Then type `/status`. You should see the API key as the auth source and `claude-fable-5-1` as the model.
+**4. Start**
 
-VS Code: open the Claude Code panel, run `/status` the same way.
+```bash
+claude-fable
+```
 
-## Other systems
+The first start asks for a color theme and whether you trust the folder; there is no login step. The top line shows `claude-fable-5-2 · API Usage Billing`. Type `/status` to see `Auth token: apiKeyHelper`, the API address and the model.
 
-- **Linux / Windows**: there is no `security` command. Set `"apiKeyHelper"` to any command that prints the key (for example a password manager CLI), or set the environment variable `ANTHROPIC_API_KEY` before starting `claude`.
-- **Without a helper**: `export ANTHROPIC_API_KEY=...` in the terminal works too; Claude Code asks once whether to use it.
+Optional: `./scripts/test-launcher.sh` runs the full check (a few cents of usage).
+
+## Options
+
+Set these environment variables before `claude-fable` if needed:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `CLAUDE_FABLE_BASE_URL` | `https://aimasscloud.com` | API address |
+| `CLAUDE_FABLE_MODEL` | `claude-fable-5-2` | the only model allowed |
+| `CLAUDE_FABLE_KEY_COMMAND` | Keychain item `claude-fable-api-key` | command that prints the key |
+| `CLAUDE_FABLE_HOME` | `~/.claude-fable` | config folder for this mode |
+
+**Linux / Windows (WSL)**: there is no Keychain. Point `CLAUDE_FABLE_KEY_COMMAND` at any command that prints the key, e.g. a password manager CLI (`pass show claude-fable`).
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 | --- | --- |
-| `/status` still shows a Claude.ai account | Run `/logout`, restart `claude`. |
-| `HTTP 403` / `Request not allowed` | The network or region is not supported by Anthropic. Use a supported location. |
-| `authentication_error` | Key is wrong or revoked. Re-run step 1, then `check-key.sh`. |
-| `not_found_error` for the model | The key has no access to Fable. Ask for a key that does. |
-| VS Code ignores the settings | Fully restart VS Code after editing `~/.claude/settings.json`. |
+| `no API key found` | Step 1 was not done, or the Keychain item has a different name. |
+| `Model "claude-fable-5-2" isn't recognized` warning | Harmless: the model is newer than your Claude Code. It still works; context is assumed to be 200k tokens. |
+| `authentication_error` / HTTP 401 | Key wrong or revoked. Redo step 1, then `check-key.sh`. |
+| model `not_found` | The key has no access to that model. |
 
 ## Rules for the key
 
-- This key is for the named users only. Do not share it further.
-- Never commit it to a repository, paste it into chat, or put it in a project's `.claude/settings.json`.
+- Only for the named users. Do not pass it on.
+- Never commit it, paste it into chat, or write it into any settings file.
 - If it leaks, tell the key owner at once so it can be revoked.

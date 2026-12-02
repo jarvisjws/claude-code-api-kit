@@ -1,22 +1,17 @@
 #!/bin/bash
-# Check that the Anthropic API key works and can reach the Fable model.
-# The key is read from ANTHROPIC_API_KEY, or from the macOS Keychain item
-# "claude-fable-api-key". It is never printed.
+# Check that the API key works on the API address and the model answers. The key is never printed.
+#   scripts/check-key.sh [model]
 set -euo pipefail
 
-MODEL="${1:-claude-fable-5-1}"
-KEY="${ANTHROPIC_API_KEY:-}"
-if [ -z "$KEY" ] && command -v security >/dev/null; then
-  KEY="$(security find-generic-password -s claude-fable-api-key -w 2>/dev/null || true)"
-fi
-if [ -z "$KEY" ]; then
-  echo "No key found. Set ANTHROPIC_API_KEY or store it in the Keychain (see README)." >&2
-  exit 1
-fi
+MODEL="${1:-${CLAUDE_FABLE_MODEL:-claude-fable-5-2}}"
+BASE_URL="${CLAUDE_FABLE_BASE_URL:-https://aimasscloud.com}"
+KEY_COMMAND="${CLAUDE_FABLE_KEY_COMMAND:-security find-generic-password -s claude-fable-api-key -w}"
+KEY="$(bash -c "$KEY_COMMAND" 2>/dev/null || true)"
+[ -n "$KEY" ] || { echo "No key found. Store it first (see README)." >&2; exit 1; }
 
 BODY=$(mktemp)
 trap 'rm -f "$BODY"' EXIT
-STATUS=$(curl -sS -o "$BODY" -w '%{http_code}' https://api.anthropic.com/v1/messages \
+STATUS=$(curl -sS -m 60 -o "$BODY" -w '%{http_code}' "${BASE_URL%/}/v1/messages" \
   -H "x-api-key: $KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "content-type: application/json" \
@@ -27,6 +22,5 @@ if [ "$STATUS" = "200" ]; then
 else
   echo "Failed (HTTP $STATUS):" >&2
   tr -d '\n' < "$BODY" | sed -n 's/.*"message": *"\([^"]*\)".*/  \1/p' >&2; echo >&2
-  [ "$STATUS" = "403" ] && echo "  HTTP 403 usually means this network or region is not allowed by Anthropic." >&2
   exit 1
 fi
