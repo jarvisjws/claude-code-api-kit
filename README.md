@@ -1,4 +1,4 @@
-# Claude Code with Fable (API key, no login)
+# Claude Code API Kit
 
 Run Claude Code on Claude Fable with an API key. No Claude account and no login are needed, and the session uses only the one model you were given.
 
@@ -6,8 +6,8 @@ Run Claude Code on Claude Fable with an API key. No Claude account and no login 
 
 ## What you get
 
-- `claude-fable`: a command that starts Claude Code in API mode.
-  - Its own config folder (`~/.claude-fable`), so it never mixes with a Claude account you may also use. Your normal `claude` is unaffected.
+- `claude-api`: a command that starts Claude Code in API mode.
+  - Its own config folder (`~/.claude-api`), so it never mixes with a Claude account you may also use. Your normal `claude` is unaffected.
   - Locked to one model (`claude-fable-5-2`). The main chat, subagents (even when they ask for `opus` or `haiku`) and background tasks all use it; any other model is refused.
   - The key is read from the Keychain each time. It is not stored in any file and is not visible to the commands Claude runs.
   - Refuses to start if the key is missing, instead of falling back to anything else.
@@ -25,7 +25,7 @@ Run Claude Code on Claude Fable with an API key. No Claude account and no login 
 **1. Store the key in the Keychain**
 
 ```bash
-security add-generic-password -a "$USER" -s claude-fable-api-key -w
+security add-generic-password -a "$USER" -s claude-api-key -w
 ```
 
 Paste the key when asked (twice); it is not shown on screen.
@@ -41,39 +41,38 @@ Paste the key when asked (twice); it is not shown on screen.
 
 ```bash
 mkdir -p ~/.local/bin
-cp bin/claude-fable ~/.local/bin/
+cp bin/claude-api ~/.local/bin/
 # make sure ~/.local/bin is on your PATH
 ```
 
 **4. Start**
 
 ```bash
-claude-fable
+claude-api
 ```
 
-The first start asks for a color theme and whether you trust the folder; there is no login step. The top line shows `claude-fable-5-2 · API Usage Billing`. Type `/status` to see `Auth token: apiKeyHelper`, the API address and the model.
+The first start asks for a color theme and whether you trust the folder; there is no login step. The top line shows `Claude Fable 5.2* · API Usage Billing`; `/model` lists only `Claude Fable 5.2*`. Type `/status` to see `Auth token: apiKeyHelper`, the API address and the model.
 
 Optional: `./scripts/test-launcher.sh` runs the full check (a few cents of usage).
 
 ## Options
 
-Set these environment variables before `claude-fable` if needed:
+Set these environment variables before `claude-api` if needed:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `CLAUDE_FABLE_BASE_URL` | `https://aimasscloud.com` | API address |
-| `CLAUDE_FABLE_MODEL` | `claude-fable-5-2` | the only model allowed |
-| `CLAUDE_FABLE_KEY_COMMAND` | Keychain item `claude-fable-api-key` | command that prints the key |
-| `CLAUDE_FABLE_HOME` | `~/.claude-fable` | config folder for this mode |
+| `CLAUDE_API_BASE_URL` | `https://aimasscloud.com` | API address |
+| `CLAUDE_API_MODEL` | `claude-fable-5-2` | the only model allowed |
+| `CLAUDE_API_KEY_COMMAND` | Keychain item `claude-api-key` | command that prints the key |
+| `CLAUDE_API_HOME` | `~/.claude-api` | config folder for this mode |
 
-**Linux / Windows (WSL)**: there is no Keychain. Point `CLAUDE_FABLE_KEY_COMMAND` at any command that prints the key, e.g. a password manager CLI (`pass show claude-fable`).
+**Linux / Windows (WSL)**: there is no Keychain. Point `CLAUDE_API_KEY_COMMAND` at any command that prints the key, e.g. a password manager CLI (`pass show claude-api`).
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 | --- | --- |
 | `no API key found` | Step 1 was not done, or the Keychain item has a different name. |
-| `Model "claude-fable-5-2" isn't recognized` warning | Harmless: the model is newer than your Claude Code. It still works; context is assumed to be 200k tokens. |
 | `authentication_error` / HTTP 401 | Key wrong or revoked. Redo step 1, then `check-key.sh`. |
 | model `not_found` | The key has no access to that model. |
 

@@ -2,21 +2,25 @@
 # Start Claude Code on the API key with one fixed model, apart from any Claude account.
 #
 # Settings (environment variables, all optional):
-#   CLAUDE_FABLE_BASE_URL     API address              (default https://aimasscloud.com)
-#   CLAUDE_FABLE_MODEL        the only model allowed   (default claude-fable-5-2)
-#   CLAUDE_FABLE_KEY_COMMAND  command that prints the key
-#                             (default: read Keychain item "claude-fable-api-key")
-#   CLAUDE_FABLE_HOME         Claude Code config folder for this mode (default ~/.claude-fable)
-#   CLAUDE_FABLE_CLAUDE       claude program to run    (default claude)
+#   CLAUDE_API_BASE_URL     API address              (default https://aimasscloud.com)
+#   CLAUDE_API_MODEL        the only model allowed   (default claude-fable-5-2)
+#   CLAUDE_API_LABEL        its name in the model picker (default "Claude Fable 5.2*")
+#   CLAUDE_API_BEHAVES_AS   known model whose handling it gets (default claude-fable-5-1)
+#   CLAUDE_API_KEY_COMMAND  command that prints the key
+#                             (default: read Keychain item "claude-api-key")
+#   CLAUDE_API_HOME         Claude Code config folder for this mode (default ~/.claude-api)
+#   CLAUDE_API_CLAUDE       claude program to run    (default claude)
 set -euo pipefail
 
-BASE_URL="${CLAUDE_FABLE_BASE_URL:-https://aimasscloud.com}"
-MODEL="${CLAUDE_FABLE_MODEL:-claude-fable-5-2}"
-KEY_COMMAND="${CLAUDE_FABLE_KEY_COMMAND:-security find-generic-password -s claude-fable-api-key -w}"
-CONFIG_DIR="${CLAUDE_FABLE_HOME:-$HOME/.claude-fable}"
-CLAUDE_BIN="${CLAUDE_FABLE_CLAUDE:-claude}"
+BASE_URL="${CLAUDE_API_BASE_URL:-https://aimasscloud.com}"
+MODEL="${CLAUDE_API_MODEL:-claude-fable-5-2}"
+LABEL="${CLAUDE_API_LABEL:-Claude Fable 5.2*}"
+BEHAVES_AS="${CLAUDE_API_BEHAVES_AS:-claude-fable-5-1}"
+KEY_COMMAND="${CLAUDE_API_KEY_COMMAND:-security find-generic-password -s claude-api-key -w}"
+CONFIG_DIR="${CLAUDE_API_HOME:-$HOME/.claude-api}"
+CLAUDE_BIN="${CLAUDE_API_CLAUDE:-claude}"
 
-fail() { echo "claude-fable: $*" >&2; exit 1; }
+fail() { echo "claude-api: $*" >&2; exit 1; }
 
 # Editors that use this as a process wrapper (VS Code's claudeCode.claudeProcessWrapper)
 # pass their own claude program as the first argument.
@@ -44,8 +48,11 @@ json() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }
 # Written to this mode's own user settings on every start, not passed with --settings, because
 # editors pass their own --settings and only one is kept. The key is fetched by Claude Code
 # through apiKeyHelper, so it is never in the environment that Claude's own tools inherit.
-# availableModels rejects any other model, including a server-side switch.
-printf '{"apiKeyHelper":%s,"model":%s,"availableModels":[%s]}\n' \
-  "$(json "$KEY_COMMAND")" "$(json "$MODEL")" "$(json "$MODEL")" >"$CONFIG_DIR/settings.json"
+# availableModels rejects any other model, including a server-side switch. modelPicker shows
+# only this model under its label; behavesAs lets a Claude Code that does not know the model
+# yet handle it (context size, capabilities) like a known one.
+printf '{"apiKeyHelper":%s,"model":%s,"availableModels":[%s],"modelPicker":{"replaceBuiltInOptions":true,"options":[{"model":%s,"label":%s,"description":"API access","behavesAs":%s}]}}\n' \
+  "$(json "$KEY_COMMAND")" "$(json "$MODEL")" "$(json "$MODEL")" "$(json "$MODEL")" "$(json "$LABEL")" "$(json "$BEHAVES_AS")" \
+  >"$CONFIG_DIR/settings.json"
 
 exec "$CLAUDE_BIN" "$@"

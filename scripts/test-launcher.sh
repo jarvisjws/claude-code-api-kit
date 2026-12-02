@@ -1,21 +1,21 @@
 #!/bin/bash
-# End-to-end check of bin/claude-fable. Uses a throwaway config folder; spends a few cents.
+# End-to-end check of bin/claude-api. Uses a throwaway config folder; spends a few cents.
 #   scripts/test-launcher.sh            # uses `claude` on PATH
-#   CLAUDE_FABLE_CLAUDE=/path/to/claude scripts/test-launcher.sh
+#   CLAUDE_API_CLAUDE=/path/to/claude scripts/test-launcher.sh
 set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-LAUNCHER="$HERE/bin/claude-fable"
-MODEL="${CLAUDE_FABLE_MODEL:-claude-fable-5-2}"
+LAUNCHER="$HERE/bin/claude-api"
+MODEL="${CLAUDE_API_MODEL:-claude-fable-5-2}"
 TMP="$(mktemp -d)"; WORK="$(mktemp -d)"
 trap 'rm -rf "$TMP" "$WORK"' EXIT
-export CLAUDE_FABLE_HOME="$TMP/cfg"
+export CLAUDE_API_HOME="$TMP/cfg"
 PASS=0; FAILED=0
 ok()  { echo "PASS  $1"; PASS=$((PASS+1)); }
 bad() { echo "FAIL  $1"; FAILED=$((FAILED+1)); }
 
 # 1. No key: refuses, creates nothing.
-if CLAUDE_FABLE_KEY_COMMAND=true "$LAUNCHER" -p hi >/dev/null 2>&1 || [ -d "$TMP/cfg" ]; then
+if CLAUDE_API_KEY_COMMAND=true "$LAUNCHER" -p hi >/dev/null 2>&1 || [ -d "$TMP/cfg" ]; then
   bad "refuses to start without a key"
 else
   ok "refuses to start without a key"

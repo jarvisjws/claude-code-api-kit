@@ -3,9 +3,9 @@
 #   scripts/check-key.sh [model]
 set -euo pipefail
 
-MODEL="${1:-${CLAUDE_FABLE_MODEL:-claude-fable-5-2}}"
-BASE_URL="${CLAUDE_FABLE_BASE_URL:-https://aimasscloud.com}"
-KEY_COMMAND="${CLAUDE_FABLE_KEY_COMMAND:-security find-generic-password -s claude-fable-api-key -w}"
+MODEL="${1:-${CLAUDE_API_MODEL:-claude-fable-5-2}}"
+BASE_URL="${CLAUDE_API_BASE_URL:-https://aimasscloud.com}"
+KEY_COMMAND="${CLAUDE_API_KEY_COMMAND:-security find-generic-password -s claude-api-key -w}"
 KEY="$(bash -c "$KEY_COMMAND" 2>/dev/null || true)"
 [ -n "$KEY" ] || { echo "No key found. Store it first (see README)." >&2; exit 1; }
 
