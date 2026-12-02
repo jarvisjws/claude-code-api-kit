@@ -5,7 +5,7 @@ set -euo pipefail
 
 MODEL="${1:-${CLAUDE_API_MODEL:-claude-fable-5-2}}"
 BASE_URL="${CLAUDE_API_BASE_URL:-https://aimasscloud.com}"
-KEY_COMMAND="${CLAUDE_API_KEY_COMMAND:-security find-generic-password -s claude-api-key -w}"
+KEY_COMMAND="${CLAUDE_API_KEY_COMMAND:-$( [ -f "$HOME/.claude-api/config" ] && . "$HOME/.claude-api/config"; echo "${KEY_COMMAND:-security find-generic-password -s claude-api-key -w}")}"
 KEY="$(bash -c "$KEY_COMMAND" 2>/dev/null || true)"
 [ -n "$KEY" ] || { echo "No key found. Store it first (see README)." >&2; exit 1; }
 

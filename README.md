@@ -1,83 +1,76 @@
 # Claude Code API Kit
 
-Run Claude Code on Claude Fable with an API key. No Claude account and no login are needed, and the session uses only the one model you were given.
+Use **Claude Fable 5.2\*** in Claude Code with an API key — in VS Code's agent panel (Claude Code mode), the Claude extension and the terminal. No Claude account or login needed.
+
+It is **added next to** what you already have: Claude models that VS Code provides through GitHub Copilot, and any Claude account you sign in to, keep working as before.
 
 中文版见 [README.zh.md](README.zh.md).
 
-## What you get
+## What it does
 
-- `claude-api`: a command that starts Claude Code in API mode.
-  - Its own config folder (`~/.claude-api`), so it never mixes with a Claude account you may also use. Your normal `claude` is unaffected.
-  - Locked to one model (`claude-fable-5-2`). The main chat, subagents (even when they ask for `opus` or `haiku`) and background tasks all use it; any other model is refused.
-  - The key is read from the Keychain each time. It is not stored in any file and is not visible to the commands Claude runs.
-  - Refuses to start if the key is missing, instead of falling back to anything else.
-- `scripts/check-key.sh`: checks the key and the model.
-- `scripts/test-launcher.sh`: end-to-end check of all of the above.
+All settings live in their own folder, `~/.claude-api`. Claude Code reads exactly one config folder per session, so nothing that uses the normal folder (`~/.claude`) is affected.
+
+| Where | How you use it |
+| --- | --- |
+| VS Code agent panel → Claude Code | pick **Claude Fable 5.2\*** in the model list (the Copilot-provided models are still there) |
+| Claude extension for VS Code | open it as usual |
+| Terminal | `claude-api` (your normal `claude` is unchanged) |
+
+In API mode:
+
+- Only the one model is used: the main chat, subagents (even when they ask for `opus` or `haiku`) and background tasks; any other model is refused.
+- The key is fetched from the Keychain when needed; it is not stored in a file and the commands Claude runs cannot see it.
+- Without a key it refuses to start rather than falling back to anything else.
+- `claude-api` uses its own copy of Claude Code, never whatever `claude` is on your PATH.
 
 ## You need
 
-- The API key and API address you were given (the address defaults to `https://aimasscloud.com`).
-- Claude Code installed: <https://code.claude.com/docs/en/setup>
-- macOS (for Linux / Windows see below).
+- The API key you were given.
+- VS Code (for the panel and the extension) and Node.js / npm (to install API mode's own Claude Code).
 
-## Setup
-
-**1. Store the key in the Keychain**
+## Install
 
 ```bash
-security add-generic-password -a "$USER" -s claude-api-key -w
+./bin/claude-api install
 ```
 
-Paste the key when asked (twice); it is not shown on screen.
+It asks for the key once (stored in the Keychain as `claude-api-key`, not shown on screen), then:
 
-**2. Check the key**
+1. writes `~/.claude-api` (settings, its own Claude Code, a record of what was changed);
+2. adds one marked block to your shell file (`~/.zshrc`), which only takes effect while VS Code starts, so that VS Code also reads `~/.claude-api`;
+3. links the command to `~/.local/bin/claude-api` if that folder exists.
+
+Then **quit VS Code completely and open it again from the Dock** (not with `code` from a terminal).
+
+Check everything:
 
 ```bash
-./scripts/check-key.sh
-# OK: key works, model claude-fable-5-2 answered.
+claude-api status
+./scripts/check-key.sh        # the key and the model answer
 ```
 
-**3. Install the command**
+## Day to day
 
-```bash
-mkdir -p ~/.local/bin
-cp bin/claude-api ~/.local/bin/
-# make sure ~/.local/bin is on your PATH
-```
+| Command | |
+| --- | --- |
+| `claude-api` | start Claude Code in API mode in the terminal |
+| `claude-api status` | everything this kit touched, and whether it works |
+| `claude-api update` | update API mode's own Claude Code |
+| `claude-api install` | run again after changing the key or options |
+| `claude-api uninstall` | undo everything; history stays in `~/.claude-api` (`--purge` deletes it and the Keychain item) |
 
-**4. Start**
-
-```bash
-claude-api
-```
-
-The first start asks for a color theme and whether you trust the folder; there is no login step. The top line shows `Claude Fable 5.2* · API Usage Billing`; `/model` lists only `Claude Fable 5.2*`. Type `/status` to see `Auth token: apiKeyHelper`, the API address and the model.
-
-Optional: `./scripts/test-launcher.sh` runs the full check (a few cents of usage).
-
-## Options
-
-Set these environment variables before `claude-api` if needed:
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
-| `CLAUDE_API_BASE_URL` | `https://aimasscloud.com` | API address |
-| `CLAUDE_API_MODEL` | `claude-fable-5-2` | the only model allowed |
-| `CLAUDE_API_KEY_COMMAND` | Keychain item `claude-api-key` | command that prints the key |
-| `CLAUDE_API_HOME` | `~/.claude-api` | config folder for this mode |
-
-**Linux / Windows (WSL)**: there is no Keychain. Point `CLAUDE_API_KEY_COMMAND` at any command that prints the key, e.g. a password manager CLI (`pass show claude-api`).
+Options for `install`: `--base-url`, `--model`, `--label`, `--key-command <command that prints the key>`, `--no-vscode`.
 
 ## Troubleshooting
 
-| Symptom | Cause / fix |
+| Symptom | Fix |
 | --- | --- |
-| `no API key found` | Step 1 was not done, or the Keychain item has a different name. |
-| `authentication_error` / HTTP 401 | Key wrong or revoked. Redo step 1, then `check-key.sh`. |
-| model `not_found` | The key has no access to that model. |
+| Claude Fable 5.2\* not in the VS Code list | Quit VS Code fully and open it from the Dock. `claude-api status` shows whether VS Code saw the settings. |
+| `no API key` | Run `claude-api install` again. |
+| `authentication_error` / HTTP 401 | Key wrong or revoked: `security delete-generic-password -s claude-api-key`, then `claude-api install`. |
 
 ## Rules for the key
 
 - Only for the named users. Do not pass it on.
-- Never commit it, paste it into chat, or write it into any settings file.
+- Never commit it, paste it into chat, or write it into a settings file.
 - If it leaks, tell the key owner at once so it can be revoked.

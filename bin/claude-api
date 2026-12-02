@@ -1,58 +1,221 @@
 #!/bin/bash
-# Start Claude Code on the API key with one fixed model, apart from any Claude account.
+# Claude Code on an API key, kept apart from any Claude account.
 #
-# Settings (environment variables, all optional):
-#   CLAUDE_API_BASE_URL     API address              (default https://aimasscloud.com)
-#   CLAUDE_API_MODEL        the only model allowed   (default claude-fable-5-2)
-#   CLAUDE_API_LABEL        its name in the model picker (default "Claude Fable 5.2*")
-#   CLAUDE_API_BEHAVES_AS   known model whose handling it gets (default claude-fable-5-1)
-#   CLAUDE_API_KEY_COMMAND  command that prints the key
-#                             (default: read Keychain item "claude-api-key")
-#   CLAUDE_API_HOME         Claude Code config folder for this mode (default ~/.claude-api)
-#   CLAUDE_API_CLAUDE       claude program to run    (default claude)
+#   claude-api [claude arguments]   start Claude Code in API mode
+#   claude-api install [options]    set up this machine (see README)
+#   claude-api status               show every place this kit has touched
+#   claude-api update               update API mode's own Claude Code
+#   claude-api uninstall [--purge]  undo install (--purge also deletes history and the Keychain item)
+#
+# Environment for tests: CLAUDE_API_HOME (default ~/.claude-api), CLAUDE_API_RC (shell file).
 set -euo pipefail
 
-BASE_URL="${CLAUDE_API_BASE_URL:-https://aimasscloud.com}"
-MODEL="${CLAUDE_API_MODEL:-claude-fable-5-2}"
-LABEL="${CLAUDE_API_LABEL:-Claude Fable 5.2*}"
-BEHAVES_AS="${CLAUDE_API_BEHAVES_AS:-claude-fable-5-1}"
-KEY_COMMAND="${CLAUDE_API_KEY_COMMAND:-security find-generic-password -s claude-api-key -w}"
-CONFIG_DIR="${CLAUDE_API_HOME:-$HOME/.claude-api}"
-CLAUDE_BIN="${CLAUDE_API_CLAUDE:-claude}"
+API_HOME="${CLAUDE_API_HOME:-$HOME/.claude-api}"
+CONFIG="$API_HOME/config"
+MANIFEST="$API_HOME/install.json"
+RUNTIME="$API_HOME/runtime"
+CLAUDE_BIN="$RUNTIME/node_modules/.bin/claude"
+DEFAULT_KEY_ITEM="claude-api-key"
+MARK_BEGIN="# >>> claude-api >>>"
+MARK_END="# <<< claude-api <<<"
+
+BASE_URL="https://aimasscloud.com"
+MODEL="claude-fable-5-2"
+LABEL="Claude Fable 5.2*"
+BEHAVES_AS="claude-fable-5-1"
+KEY_COMMAND="security find-generic-password -s $DEFAULT_KEY_ITEM -w"
+[ -f "$CONFIG" ] && . "$CONFIG"
 
 fail() { echo "claude-api: $*" >&2; exit 1; }
-
-# Editors that use this as a process wrapper (VS Code's claudeCode.claudeProcessWrapper)
-# pass their own claude program as the first argument.
-if [ $# -gt 0 ] && [ "${1#/}" != "$1" ] && [ "$(basename "$1")" = claude ] && [ -x "$1" ]; then
-  CLAUDE_BIN="$1"; shift
-fi
-
-command -v "$CLAUDE_BIN" >/dev/null || fail "Claude Code not found ($CLAUDE_BIN). Install it first."
-# Refuse to start without a key, instead of falling back to a Claude account.
-[ -n "$(bash -c "$KEY_COMMAND" 2>/dev/null)" ] || fail "no API key found. Store it first (see README)."
-
-mkdir -p "$CONFIG_DIR" && chmod 700 "$CONFIG_DIR"
-
-# Nothing from another account, provider or model setting may leak in.
-unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN \
-      CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY \
-      CLAUDE_CODE_SUBAGENT_MODEL
-export CLAUDE_CONFIG_DIR="$CONFIG_DIR"
-export ANTHROPIC_BASE_URL="$BASE_URL"
-export ANTHROPIC_MODEL="$MODEL" ANTHROPIC_SMALL_FAST_MODEL="$MODEL"
-# Every alias (opus, sonnet, haiku, fable) and background task resolves to the one model.
-for tier in OPUS SONNET HAIKU FABLE; do export "ANTHROPIC_DEFAULT_${tier}_MODEL=$MODEL"; done
-
 json() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '"%s"' "$s"; }
-# Written to this mode's own user settings on every start, not passed with --settings, because
-# editors pass their own --settings and only one is kept. The key is fetched by Claude Code
-# through apiKeyHelper, so it is never in the environment that Claude's own tools inherit.
-# availableModels rejects any other model, including a server-side switch. modelPicker shows
-# only this model under its label; behavesAs lets a Claude Code that does not know the model
-# yet handle it (context size, capabilities) like a known one.
-printf '{"apiKeyHelper":%s,"model":%s,"availableModels":[%s],"modelPicker":{"replaceBuiltInOptions":true,"options":[{"model":%s,"label":%s,"description":"API access","behavesAs":%s}]}}\n' \
-  "$(json "$KEY_COMMAND")" "$(json "$MODEL")" "$(json "$MODEL")" "$(json "$MODEL")" "$(json "$LABEL")" "$(json "$BEHAVES_AS")" \
-  >"$CONFIG_DIR/settings.json"
+have_key() { [ -n "$(bash -c "$KEY_COMMAND" 2>/dev/null)" ]; }
 
-exec "$CLAUDE_BIN" "$@"
+rc_file() {
+  if [ -n "${CLAUDE_API_RC:-}" ]; then echo "$CLAUDE_API_RC"; return; fi
+  case "$(basename "${SHELL:-/bin/zsh}")" in
+    zsh) echo "$HOME/.zshrc" ;;
+    bash) echo "$HOME/.bash_profile" ;;
+    *) echo "$HOME/.profile" ;;
+  esac
+}
+
+remove_rc_block() {
+  local rc="$1"
+  [ -f "$rc" ] || return 0
+  awk -v b="$MARK_BEGIN" -v e="$MARK_END" '$0==b{skip=1;next} $0==e{skip=0;next} !skip' "$rc" >"$rc.claude-api.tmp"
+  cat "$rc.claude-api.tmp" >"$rc" && rm -f "$rc.claude-api.tmp"
+}
+
+# VS Code runs the login shell once at start with VSCODE_RESOLVING_ENVIRONMENT set and keeps the
+# result. Only then is CLAUDE_CONFIG_DIR set, so VS Code's Claude Code agent and the Claude
+# extension also see the API model, while Claude sessions that VS Code starts through GitHub
+# Copilot keep their own settings. VS Code's own terminals drop it again.
+write_rc_block() {
+  local rc="$1"
+  remove_rc_block "$rc"
+  cat >>"$rc" <<EOF
+$MARK_BEGIN
+# Managed by claude-api (claude-api status / claude-api uninstall). Applies only while VS Code reads its environment.
+if [ -n "\$VSCODE_RESOLVING_ENVIRONMENT" ]; then export CLAUDE_CONFIG_DIR="$API_HOME"
+elif [ "\$TERM_PROGRAM" = vscode ] && [ "\$CLAUDE_CONFIG_DIR" = "$API_HOME" ]; then unset CLAUDE_CONFIG_DIR; fi
+$MARK_END
+EOF
+}
+
+# One settings file serves every entry point: this command, the VS Code agent and the extension.
+# apiKeyHelper fetches the key, so it is never in the environment that Claude's tools inherit.
+# Every alias and background task maps to the one model; availableModels refuses any other,
+# including a server-side switch; modelPicker shows it under its label; behavesAs lets an older
+# Claude Code that does not know the model handle it like a known one.
+write_settings() {
+  local m; m=$(json "$MODEL")
+  cat >"$API_HOME/settings.json" <<EOF
+{
+  "apiKeyHelper": $(json "$KEY_COMMAND"),
+  "model": $m,
+  "availableModels": [$m],
+  "modelPicker": {
+    "replaceBuiltInOptions": true,
+    "options": [{"model": $m, "label": $(json "$LABEL"), "description": "API access", "behavesAs": $(json "$BEHAVES_AS")}]
+  },
+  "env": {
+    "ANTHROPIC_BASE_URL": $(json "$BASE_URL"),
+    "ANTHROPIC_DEFAULT_FABLE_MODEL": $m,
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": $m,
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": $m,
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": $m,
+    "ANTHROPIC_SMALL_FAST_MODEL": $m,
+    "DISABLE_AUTOUPDATER": "1"
+  }
+}
+EOF
+}
+
+install_runtime() {
+  local from="$1" version="$2"
+  if [ -n "$from" ]; then
+    [ -x "$from" ] || fail "not an executable: $from"
+    mkdir -p "$RUNTIME/node_modules/.bin" && ln -sf "$from" "$CLAUDE_BIN"
+  else
+    command -v npm >/dev/null || fail "npm is needed to install Claude Code (or pass --claude <program>)."
+    npm install --prefix "$RUNTIME" --no-audit --no-fund --loglevel=error "@anthropic-ai/claude-code@$version" >/dev/null
+  fi
+  "$CLAUDE_BIN" --version >/dev/null || fail "Claude Code at $CLAUDE_BIN does not run."
+}
+
+cmd_install() {
+  local from="" version="latest" vscode=1
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --base-url) BASE_URL="$2"; shift 2 ;;
+      --model) MODEL="$2"; shift 2 ;;
+      --label) LABEL="$2"; shift 2 ;;
+      --behaves-as) BEHAVES_AS="$2"; shift 2 ;;
+      --key-command) KEY_COMMAND="$2"; shift 2 ;;
+      --claude) from="$2"; shift 2 ;;
+      --claude-version) version="$2"; shift 2 ;;
+      --no-vscode) vscode=0; shift ;;
+      *) fail "unknown option: $1" ;;
+    esac
+  done
+  mkdir -p "$API_HOME" && chmod 700 "$API_HOME"
+
+  if ! have_key; then
+    [ "$KEY_COMMAND" = "security find-generic-password -s $DEFAULT_KEY_ITEM -w" ] && command -v security >/dev/null \
+      || fail "no key from: $KEY_COMMAND"
+    echo "Paste the API key (twice); it is not shown:"
+    security add-generic-password -a "$USER" -s "$DEFAULT_KEY_ITEM" -w
+    have_key || fail "key was not stored."
+  fi
+
+  printf 'BASE_URL=%q\nMODEL=%q\nLABEL=%q\nBEHAVES_AS=%q\nKEY_COMMAND=%q\n' \
+    "$BASE_URL" "$MODEL" "$LABEL" "$BEHAVES_AS" "$KEY_COMMAND" >"$CONFIG"
+  install_runtime "$from" "$version"
+  write_settings
+  local rc="" link=""
+  if [ "$vscode" = 1 ]; then rc="$(rc_file)"; write_rc_block "$rc"; fi
+  # Put this command on PATH when ~/.local/bin is there, so `claude-api` works in any terminal.
+  local self; self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+  if [ -z "${CLAUDE_API_RC:-}" ] && [ -d "$HOME/.local/bin" ] && [ "$self" != "$HOME/.local/bin/claude-api" ]; then
+    link="$HOME/.local/bin/claude-api"; ln -sf "$self" "$link"
+  fi
+  cat >"$MANIFEST" <<EOF
+{
+  "installed_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "config_dir": $(json "$API_HOME"),
+  "claude": $(json "$(readlink "$CLAUDE_BIN" 2>/dev/null || echo "$CLAUDE_BIN")"),
+  "claude_source": $(json "${from:-npm @anthropic-ai/claude-code@$version}"),
+  "shell_file": $(json "$rc"),
+  "command": $(json "$link"),
+  "key_command": $(json "$KEY_COMMAND")
+}
+EOF
+  echo "Installed. Check: claude-api status"
+  [ "$vscode" = 1 ] && echo "VS Code: quit it completely and open it again (from the Dock) to see $LABEL."
+  return 0
+}
+
+cmd_status() {
+  local ok="✔" no="✘" rc
+  echo "Config folder   $API_HOME $([ -f "$CONFIG" ] && echo "$ok" || echo "$no not installed")"
+  echo "API address     $BASE_URL"
+  echo "Model           $MODEL  (shown as \"$LABEL\")"
+  echo "Key             $(have_key && echo "$ok readable" || echo "$no not readable") via: $KEY_COMMAND"
+  echo "Claude Code     $([ -x "$CLAUDE_BIN" ] && "$CLAUDE_BIN" --version 2>/dev/null | head -1 || echo "$no missing") ($CLAUDE_BIN)"
+  echo "Settings        $([ -f "$API_HOME/settings.json" ] && echo "$ok" || echo "$no") $API_HOME/settings.json"
+  rc="$(sed -n 's/.*"shell_file": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
+  if [ -n "$rc" ]; then
+    echo "VS Code hook    $(grep -qxF "$MARK_BEGIN" "$rc" 2>/dev/null && echo "$ok" || echo "$no missing") in $rc"
+  else
+    echo "VS Code hook    not installed (--no-vscode)"
+  fi
+  local link; link="$(sed -n 's/.*"command": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
+  [ -n "$link" ] && echo "Command         $([ -L "$link" ] && echo "✔" || echo "✘ missing") $link"
+  local log; log="$(ls -t "$HOME/Library/Application Support/Code/logs"/*/agenthost.log 2>/dev/null | head -1)"
+  if [ -n "$log" ]; then
+    local seen; seen="$(grep -h "Native account check" "$log" | tail -1 | sed -n 's/.*setUp=\([a-z]*\).*/\1/p')"
+    echo "VS Code agent   last check: $([ "$seen" = true ] && echo "$ok sees the API config" || echo "${seen:-no record} (reopen VS Code from the Dock)")"
+  fi
+}
+
+cmd_update() {
+  [ -f "$CONFIG" ] || fail "not installed."
+  [ -L "$CLAUDE_BIN" ] && fail "Claude Code here is a link to $(readlink "$CLAUDE_BIN"); update that program instead."
+  install_runtime "" "${1:-latest}"
+  "$CLAUDE_BIN" --version
+}
+
+cmd_uninstall() {
+  local rc; rc="$(sed -n 's/.*"shell_file": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
+  [ -n "$rc" ] && remove_rc_block "$rc"
+  local link; link="$(sed -n 's/.*"command": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
+  [ -n "$link" ] && [ -L "$link" ] && rm -f "$link"
+  rm -rf "$RUNTIME" "$API_HOME/settings.json" "$CONFIG" "$MANIFEST"
+  if [ "${1:-}" = "--purge" ]; then
+    rm -rf "$API_HOME"
+    command -v security >/dev/null && security delete-generic-password -s "$DEFAULT_KEY_ITEM" >/dev/null 2>&1 || true
+    echo "Removed, including history and the Keychain item $DEFAULT_KEY_ITEM."
+  else
+    echo "Removed. Session history is kept in $API_HOME (use --purge to delete it)."
+  fi
+}
+
+cmd_run() {
+  [ -f "$CONFIG" ] && [ -f "$API_HOME/settings.json" ] || fail "not installed. Run: claude-api install"
+  # Only API mode's own Claude Code; never whatever `claude` is on PATH.
+  [ -x "$CLAUDE_BIN" ] || fail "Claude Code missing at $CLAUDE_BIN. Run: claude-api install"
+  # No key: refuse, instead of falling back to a Claude account.
+  have_key || fail "no API key from: $KEY_COMMAND"
+  unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL ANTHROPIC_MODEL CLAUDE_CODE_OAUTH_TOKEN \
+        CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_USE_FOUNDRY CLAUDE_CODE_SUBAGENT_MODEL
+  export CLAUDE_CONFIG_DIR="$API_HOME"
+  exec "$CLAUDE_BIN" "$@"
+}
+
+case "${1:-}" in
+  install) shift; cmd_install "$@" ;;
+  status) cmd_status ;;
+  update) shift; cmd_update "$@" ;;
+  uninstall) shift; cmd_uninstall "$@" ;;
+  *) cmd_run "$@" ;;
+esac

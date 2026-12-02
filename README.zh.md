@@ -1,80 +1,73 @@
 # Claude Code API Kit
 
-用 API Key 让 Claude Code 跑在 Claude Fable 上。不需要 Claude 账号、不登录，整个会话只用给定的那一个模型。
+用 API Key 在 Claude Code 里使用 **Claude Fable 5.2\***：VS Code 的智能体面板（Claude Code 模式）、Claude 扩展、终端都能用。不需要 Claude 账号，不登录。
+
+它是**加在**你现有用法旁边的：VS Code 经 GitHub Copilot 提供的 Claude 模型、你登录的 Claude 账号，都照常可用。
 
 English: [README.md](README.md)
 
-## 包含什么
+## 做了什么
 
-- `claude-api`：以 API 方式启动 Claude Code 的命令。
-  - 独立配置目录 `~/.claude-api`，和你可能在用的 Claude 账号互不干扰；原来的 `claude` 不受影响。
-  - 锁定一个模型（`claude-fable-5-2`）：主对话、子智能体（即使指定 `opus`、`haiku`）、后台任务都用它；其他模型一律拒绝。
-  - Key 每次从钥匙串读取，不写进任何文件，Claude 执行的命令也看不到它。
-  - 没有 Key 就拒绝启动，不会退回其他方式。
-- `scripts/check-key.sh`：检查 Key 和模型是否可用。
-- `scripts/test-launcher.sh`：端到端检查以上各项。
+所有设置放在独立目录 `~/.claude-api`。Claude Code 每个会话只读一个配置目录，所以用默认目录（`~/.claude`）的一切都不受影响。
+
+| 在哪用 | 怎么用 |
+| --- | --- |
+| VS Code 智能体面板 → Claude Code | 模型列表里选 **Claude Fable 5.2\***（Copilot 提供的模型仍在） |
+| VS Code 的 Claude 扩展 | 照常打开 |
+| 终端 | `claude-api`（原来的 `claude` 不变） |
+
+API 模式下：
+
+- 只用这一个模型：主对话、子智能体（即使指定 `opus`、`haiku`）、后台任务都用它，其他模型一律拒绝。
+- Key 需要时从钥匙串读取，不写进文件，Claude 执行的命令也看不到。
+- 没有 Key 就拒绝启动，不会退回其他方式。
+- `claude-api` 使用自己的一份 Claude Code，从不使用 PATH 里的 `claude`。
 
 ## 需要准备
 
-- 发给你的 API Key 和 API 地址（地址默认 `https://aimasscloud.com`）。
-- 已安装 Claude Code：<https://code.claude.com/docs/en/setup>
-- macOS（Linux／Windows 见下文）。
+- 发给你的 API Key。
+- VS Code（用面板和扩展时），以及 Node.js／npm（用来安装 API 模式自己的 Claude Code）。
 
-## 配置
-
-**1. 把 Key 存进钥匙串**
+## 安装
 
 ```bash
-security add-generic-password -a "$USER" -s claude-api-key -w
+./bin/claude-api install
 ```
 
-按提示粘贴 Key（要粘贴两次），屏幕上不会显示。
+它会让你粘贴一次 Key（存进钥匙串，名为 `claude-api-key`，屏幕不显示），然后：
 
-**2. 检查 Key**
+1. 写好 `~/.claude-api`（设置、自己的 Claude Code、改动记录）；
+2. 在 shell 配置文件（`~/.zshrc`）里加一段带标记的内容，只在 VS Code 启动时生效，让 VS Code 也读取 `~/.claude-api`；
+3. 如果有 `~/.local/bin`，把命令链接为 `~/.local/bin/claude-api`。
+
+然后**完全退出 VS Code，再从 Dock 打开**（不要在终端里用 `code` 打开）。
+
+检查：
 
 ```bash
-./scripts/check-key.sh
-# OK: key works, model claude-fable-5-2 answered.
+claude-api status
+./scripts/check-key.sh        # Key 与模型能正常应答
 ```
 
-**3. 安装命令**
+## 日常
 
-```bash
-mkdir -p ~/.local/bin
-cp bin/claude-api ~/.local/bin/
-# 确认 ~/.local/bin 在 PATH 里
-```
+| 命令 | |
+| --- | --- |
+| `claude-api` | 在终端以 API 模式启动 Claude Code |
+| `claude-api status` | 列出本工具改过的所有地方及是否正常 |
+| `claude-api update` | 更新 API 模式自己的 Claude Code |
+| `claude-api install` | 换 Key 或改选项后再运行一次 |
+| `claude-api uninstall` | 全部撤销；历史记录保留在 `~/.claude-api`（`--purge` 连同钥匙串条目一起删除） |
 
-**4. 启动**
-
-```bash
-claude-api
-```
-
-首次启动会让你选配色、确认是否信任当前文件夹，没有登录步骤。顶部显示 `Claude Fable 5.2* · API Usage Billing`；`/model` 里只有 `Claude Fable 5.2*`。输入 `/status` 可看到 `Auth token: apiKeyHelper`、API 地址和模型。
-
-可选：运行 `./scripts/test-launcher.sh` 做完整检查（会消耗几美分）。
-
-## 可调整的设置
-
-需要时在运行 `claude-api` 前设置这些环境变量：
-
-| 变量 | 默认值 | 含义 |
-| --- | --- | --- |
-| `CLAUDE_API_BASE_URL` | `https://aimasscloud.com` | API 地址 |
-| `CLAUDE_API_MODEL` | `claude-fable-5-2` | 唯一允许的模型 |
-| `CLAUDE_API_KEY_COMMAND` | 钥匙串条目 `claude-api-key` | 输出 Key 的命令 |
-| `CLAUDE_API_HOME` | `~/.claude-api` | 本模式的配置目录 |
-
-**Linux／Windows（WSL）**：没有钥匙串。把 `CLAUDE_API_KEY_COMMAND` 设成任何能输出 Key 的命令，比如密码管理器的命令行（`pass show claude-api`）。
+`install` 可选参数：`--base-url`、`--model`、`--label`、`--key-command <输出 Key 的命令>`、`--no-vscode`。
 
 ## 常见问题
 
-| 现象 | 原因／处理 |
+| 现象 | 处理 |
 | --- | --- |
-| `no API key found` | 第 1 步没做，或钥匙串条目名字不对。 |
-| `authentication_error`／HTTP 401 | Key 错误或已吊销。重做第 1 步，再跑 `check-key.sh`。 |
-| 模型 `not_found` | 这把 Key 没有该模型的权限。 |
+| VS Code 列表里没有 Claude Fable 5.2\* | 完全退出 VS Code，再从 Dock 打开。`claude-api status` 会显示 VS Code 是否读到了设置。 |
+| `no API key` | 重新运行 `claude-api install`。 |
+| `authentication_error`／HTTP 401 | Key 错误或已吊销：`security delete-generic-password -s claude-api-key`，再 `claude-api install`。 |
 
 ## Key 使用规则
 
