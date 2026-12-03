@@ -51,6 +51,7 @@ cat > "$API_DIR/settings.json" << EOF
       "model": "claude-fable-5-2",
       "label": "Claude Fable 5.2*",
       "description": "API access (1M context)",
+      "behavesAs": "claude-fable-5-1",
       "maxTokens": 1000000,
       "baseUrl": "https://aimasscloud.com",
       "apiKeyHelper": "$key_cmd"
