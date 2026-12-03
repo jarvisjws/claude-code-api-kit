@@ -49,9 +49,6 @@ mkdir -p ~/.claude-api
       "baseUrl": "https://aimasscloud.com",
       "apiKeyHelper": "密钥获取命令"
     }]
-  },
-  "env": {
-    "ANTHROPIC_BASE_URL": "https://aimasscloud.com"
   }
 }
 ```

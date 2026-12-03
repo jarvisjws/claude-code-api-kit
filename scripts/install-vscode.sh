@@ -55,9 +55,6 @@ cat > "$API_DIR/settings.json" << EOF
       "baseUrl": "https://aimasscloud.com",
       "apiKeyHelper": "$key_cmd"
     }]
-  },
-  "env": {
-    "ANTHROPIC_BASE_URL": "https://aimasscloud.com"
   }
 }
 EOF
