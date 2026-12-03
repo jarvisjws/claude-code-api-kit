@@ -40,39 +40,41 @@ echo "✓ 密钥获取成功"
 
 # 3. 写入配置文件
 echo "→ 写入配置文件"
-cat > "$API_DIR/settings.json" << EOF
-{
-  "apiKeyHelper": "$key_cmd",
-  "model": "claude-fable-5-2",
-  "availableModels": ["claude-fable-5-2"],
-  "modelPicker": {
-    "replaceBuiltInOptions": false,
-    "options": [{
-      "model": "claude-fable-5-2",
-      "label": "Claude Fable 5.2*",
-      "description": "API access (1M context)",
-      "behavesAs": "claude-fable-5-1",
-      "maxTokens": 1000000,
-      "baseUrl": "https://aimasscloud.com",
-      "apiKeyHelper": "$key_cmd"
-    }]
-  }
-}
-EOF
+
+# 使用配置生成器
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/config-generator.sh"
+
+generate_vscode_config "$key_cmd" > "$API_DIR/settings.json"
 echo "✓ 配置文件已创建"
 
 # 4. 软链接会话目录
 echo "→ 软链接会话目录"
 if [ -L "$API_DIR/projects" ]; then
-  echo "  软链接已存在"
-elif [ -d "$API_DIR/projects" ]; then
+  # 检查软链接目标是否正确
+  current_target=$(readlink "$API_DIR/projects")
+  if [ "$current_target" = "$HOME/.claude/projects" ]; then
+    echo "  软链接已存在且正确"
+  else
+    echo "  软链接目标错误，重新创建"
+    rm "$API_DIR/projects"
+    ln -s "$HOME/.claude/projects" "$API_DIR/projects"
+  fi
+elif [ -e "$API_DIR/projects" ]; then
   echo "  目录已存在，改为备份"
   mv "$API_DIR/projects" "$API_DIR/projects.backup-$(date +%Y%m%d-%H%M%S)"
   ln -s "$HOME/.claude/projects" "$API_DIR/projects"
 else
   ln -s "$HOME/.claude/projects" "$API_DIR/projects"
 fi
-echo "✓ 会话目录已链接"
+
+# 验证软链接
+if [ -L "$API_DIR/projects" ] && [ -d "$HOME/.claude/projects" ]; then
+  echo "✓ 会话目录已链接到 $HOME/.claude/projects"
+else
+  echo "✗ 软链接创建失败"
+  exit 1
+fi
 
 # 5. 添加环境变量钩子
 echo "→ 添加环境变量钩子"

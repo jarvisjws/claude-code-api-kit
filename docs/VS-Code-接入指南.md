@@ -5,6 +5,29 @@ updated: 2026-12-03
 
 # VS Code Agent (Claude) 接入 Fable API
 
+## 快速开始
+
+### 一键安装
+
+```bash
+git clone https://github.com/jarvisjws/claude-code-api-kit.git
+cd claude-code-api-kit
+./scripts/install-vscode.sh
+```
+
+安装完成后：
+1. 完全退出 VS Code (Cmd+Q)
+2. 重新打开
+3. 模型列表同时显示官方模型和 Claude Fable 5.2*
+
+### 验证
+
+```bash
+./scripts/test-vscode.sh
+```
+
+所有测试应通过。
+
 ## 功能说明
 
 在 VS Code 的 Claude Agent 中添加 Fable 5.2* 模型选项，同时保留官方账号模型（Opus/Sonnet/Haiku）。
