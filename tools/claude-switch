@@ -1,0 +1,145 @@
+#!/bin/bash
+# Claude agent provider 切换入口
+# 路由到项目仓库的真源脚本
+
+PROJECT_SCRIPT="$HOME/Developer/Projects/claude-code-api-kit/tools/claude-switch"
+
+if [ ! -f "$PROJECT_SCRIPT" ]; then
+  echo "错误: 项目脚本不存在: $PROJECT_SCRIPT"
+  exit 1
+fi
+
+exec "$PROJECT_SCRIPT" "$@"
+
+SETTINGS_FILE="$HOME/.claude/settings.json"
+API_SETTINGS="$HOME/.claude/settings.api.json"
+OFFICIAL_SETTINGS="$HOME/.claude/settings.official.json"
+
+# 获取密钥
+get_api_key() {
+  $(cd "$(dirname "$0")" ~/yushi/30_shu/tools/secret~/yushi/30_shu/tools/secret pwd)/secret get claude-api-key
+}
+
+# 保存当前配置到备份
+backup_current() {
+  if [ -f "$SETTINGS_FILE" ]; then
+    cp "$SETTINGS_FILE" "$SETTINGS_FILE.bak"
+  fi
+}
+
+# 生成 API 配置（Fable）
+generate_api_config() {
+  local key=$(get_api_key)
+  cat > "$API_SETTINGS" <<EOF
+{
+  "model": "opusplan",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f '/Users/jiawei/Developer/JwsAgent/Jarvis/ops/hooks/server_sync_guard.py' ]; then python3 '/Users/jiawei/Developer/JwsAgent/Jarvis/ops/hooks/server_sync_guard.py' || true; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "theme": "dark",
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://aimasscloud.com",
+    "ANTHROPIC_AUTH_TOKEN": "$key",
+    "ANTHROPIC_MODEL": "claude-fable-5-2"
+  },
+  "modelPicker": {
+    "replaceBuiltInOptions": false,
+    "options": [
+      {
+        "model": "claude-fable-5-2",
+        "label": "Claude Fable 5.2*",
+        "description": "API access (1M context)"
+      }
+    ]
+  }
+}
+EOF
+  echo "✓ API 配置已生成"
+}
+
+# 生成官方配置
+generate_official_config() {
+  cat > "$OFFICIAL_SETTINGS" <<EOF
+{
+  "model": "opusplan",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f '/Users/jiawei/Developer/JwsAgent/Jarvis/ops/hooks/server_sync_guard.py' ]; then python3 '/Users/jiawei/Developer/JwsAgent/Jarvis/ops/hooks/server_sync_guard.py' || true; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "theme": "dark",
+  "apiKeyHelper": "/Users/jiawei/yushi/30_shu/tools/secret get claude-api-key"
+}
+EOF
+  echo "✓ 官方配置已生成"
+}
+
+# 切换到指定配置
+switch_to() {
+  local mode=$1
+  
+  backup_current
+  
+  case "$mode" in
+    api)
+      if [ ! -f "$API_SETTINGS" ]; then
+        generate_api_config
+      fi
+      cp "$API_SETTINGS" "$SETTINGS_FILE"
+      echo "✓ 已切换到 API 模式 (Fable)"
+      echo "  重新加载窗口: Cmd+Shift+P → Developer: Reload Window"
+      ;;
+    official)
+      if [ ! -f "$OFFICIAL_SETTINGS" ]; then
+        generate_official_config
+      fi
+      cp "$OFFICIAL_SETTINGS" "$SETTINGS_FILE"
+      echo "✓ 已切换到官方模式 (Opus/Sonnet/Haiku)"
+      echo "  重新加载窗口: Cmd+Shift+P → Developer: Reload Window"
+      ;;
+    status)
+      if [ -f "$SETTINGS_FILE" ]; then
+        if grep -q "ANTHROPIC_BASE_URL.*aimasscloud" "$SETTINGS_FILE"; then
+          echo "当前模式: API (Fable)"
+        elif grep -q "apiKeyHelper" "$SETTINGS_FILE"; then
+          echo "当前模式: 官方 (Opus/Sonnet/Haiku)"
+        else
+          echo "当前模式: 未知"
+        fi
+      else
+        echo "配置文件不存在"
+      fi
+      ;;
+    *)
+      echo "用法: claude-switch {api|official|status}"
+      echo ""
+      echo "  api      - 切换到 API 模式 (Fable)"
+      echo "  official - 切换到官方模式 (Opus/Sonnet/Haiku)"
+      echo "  status   - 查看当前模式"
+      exit 1
+      ;;
+  esac
+}
+
+# 执行
+switch_to "${1:-status}"
