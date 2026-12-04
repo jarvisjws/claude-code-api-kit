@@ -1,23 +1,27 @@
 #!/bin/bash
-# Claude agent provider 切换入口
-# 路由到项目仓库的真源脚本
+# Claude agent provider 切换脚本
+# 用法: claude-switch api    # 切换到 API (Fable)
+#       claude-switch official # 切换到官方
 
-PROJECT_SCRIPT="$HOME/Developer/Projects/claude-code-api-kit/tools/claude-switch"
-
-if [ ! -f "$PROJECT_SCRIPT" ]; then
-  echo "错误: 项目脚本不存在: $PROJECT_SCRIPT"
-  exit 1
-fi
-
-exec "$PROJECT_SCRIPT" "$@"
+set -e
 
 SETTINGS_FILE="$HOME/.claude/settings.json"
 API_SETTINGS="$HOME/.claude/settings.api.json"
 OFFICIAL_SETTINGS="$HOME/.claude/settings.official.json"
 
-# 获取密钥
+# 获取密钥 - 优先用项目的 secret，回退到御势的 secret
 get_api_key() {
-  $(cd "$(dirname "$0")" ~/yushi/30_shu/tools/secret~/yushi/30_shu/tools/secret pwd)/secret get claude-api-key
+  local project_secret="$(cd "$(dirname "$0")" && pwd)/secret"
+  local yushi_secret="$HOME/yushi/30_shu/tools/secret"
+  
+  if [ -x "$project_secret" ]; then
+    "$project_secret" get claude-api-key
+  elif [ -x "$yushi_secret" ]; then
+    "$yushi_secret" get claude-api-key
+  else
+    echo "错误: 找不到 secret 工具" >&2
+    exit 1
+  fi
 }
 
 # 保存当前配置到备份
