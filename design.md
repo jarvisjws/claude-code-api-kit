@@ -71,3 +71,8 @@ date: 2026-12-04
 **切换后未生效：**
 - 风险：修改配置后 VS Code 未重新加载
 - 应对：脚本提示需要重新加载窗口
+
+**已验证的修复方案（2026-12-04 22:18）：**
+- SDK 判定：`availableModels` 用完整 id（`claude-fable-5-2`）→ 短名；用别名（`fable`）→ 自定义名
+- 修改：`~/.claude/settings.json` 的 `availableModels` 从 `['claude-fable-5-2','claude-opus-5-5','claude-sonnet-5-5']` 改成 `['fable','opus','sonnet']`
+- 预期：重启 VS Code 后 Claude agent 显示 `Claude Fable 5.2* | Claude Opus 5.5* | Claude Sonnet 5.5*`
