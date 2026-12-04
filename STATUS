@@ -6,17 +6,14 @@ updated: 2026-12-04
 
 ## 做到哪
 
-- Copilot：三模型标准见 design.md 1.1；`chatLanguageModels.json` 21:53 被不明写入清空，21:58 已按标准恢复，待家主重启确认
-- Claude agent：走 API（实测回复 claude-fable-5-2）；`availableModels` 限为三个；名称仍是短名 Fable/Opus/Sonnet，无星号、无上下文
-- 原理已查明并写入 design.md 1.1（上下文在 Claude agent 里没有字段，只能进名称）
+- Copilot：`chatLanguageModels.json` 21:58 已按标准恢复，待重启确认
+- Claude agent：别名方案已应用（`availableModels: ['fable','opus','sonnet']`），待重启确认显示 `Claude Fable 5.2*` 等长名
+- 切换脚本：`tools/claude-switch` 可在 API/官方模式间切换
 
 ## 下一步
 
-1. 家主重启 VS Code，确认 Copilot 恢复三模型
-2. 查明 Claude agent 名称为何是短名（直接调 SDK 得到的是 `Claude Opus 5.5*`），定方案后再改
-3. Claude agent 达标后再做 CLI 独立配置
+家主重启后截图确认两个 agent 的模型列表
 
 ## 卡在哪
 
-- Claude agent 短名的来源未查明
-- 21:53 有未知会话改过本仓库 STATUS 并清空 `chatLanguageModels.json`；同一套配置只能由一个会话改
+无
