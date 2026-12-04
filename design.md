@@ -22,6 +22,17 @@ date: 2026-12-04
 - 避免 `modelPicker` 重复注册
 - 每个模型配置：id、name、url、maxInputTokens、thinkingLevel
 
+## 1.1 已查明的原理（2026-12-04，读 VS Code 与 Claude SDK 源码核实）
+
+| 入口 | 模型列表来源 | 名称 | effort | 上下文 |
+|---|---|---|---|---|
+| VS Code Copilot | `chatLanguageModels.json`（`customendpoint` provider） | `name` 字段 | `thinkingLevel` | `maxInputTokens`，选择器显示 |
+| VS Code Claude agent | agent host 合并两路：proxy（GitHub 账号的 Anthropic 模型）+ native（本机 Claude SDK 读 `~/.claude/settings.json`），"Anthropic" 标签页即 native | SDK `supportedModels().displayName` | SDK `supportedEffortLevels` | **无字段**：agent host 映射函数只传 name 与 effort，上下文只能写进名称 |
+
+- native 名称可由 `env` 中的 `ANTHROPIC_DEFAULT_{FABLE,OPUS,SONNET}_MODEL` 与对应 `_NAME`、`_DESCRIPTION`、`_SUPPORTED_CAPABILITIES`（逗号列表，如 `effort,xhigh_effort,max_effort`）定制；`availableModels` 限定列表。
+- 未解之处：脚本直接调 SDK 得到 `Claude Opus 5.5*` 长名，VS Code 里却是 `Opus` 短名，差异来源尚未查明；查明前不改 Claude agent 的名称配置。
+- 改这些文件前先备份；`chatLanguageModels.json` 曾被清空（写入方不明），恢复用本文件记录的标准。
+
 ## 2. 关键取舍
 
 **选择：** VS Code 和 CLI 共享配置文件
