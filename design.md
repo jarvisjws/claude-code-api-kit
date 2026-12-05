@@ -27,6 +27,10 @@ date: 2026-12-05
 
 所以要让两个 Claude 都用独立目录，`CLAUDE_CONFIG_DIR` 必须在 **VS Code 进程本身的环境**里。
 
+**VS Code 智能体的两种模式读不同目录。** native（“Anthropic”一栏）继承 VS Code 环境，读 `CLAUDE_CONFIG_DIR`；proxy（“Copilot”一栏）从零构造环境、只带 `HOME`，总是读 `~/.claude`，认证由 VS Code 注入、优先于该目录里的设置。
+
+**`/` 列表里的 skill。** VS Code 自己扫描 `~/.agents/skills`、`~/.copilot/skills`、`~/.claude/skills` 与工作区的同名目录（路径写死，不看 `CLAUDE_CONFIG_DIR`），再只显示 Claude 进程自己报告可用的那些。Claude 从 `CLAUDE_CONFIG_DIR/skills` 加载 skill，且**只认真目录**：整个 `skills` 是一个软链接时不加载；真目录里每个 skill 是软链接则可以。skill 只在 Claude 进程启动时读取，修好后要等新进程才生效。带数字前缀的 `/<编号>:<名字>` 是 VS Code 注入的本地插件（`agentPlugins/vscode-synced-customization-…`），与配置目录无关。
+
 **VS Code 进程的环境从哪来。** 从 Dock 打开时，VS Code 会运行一次登录 shell 读取环境；从终端 `code` 打开时，直接沿用该终端的环境，不再读登录 shell。`launchctl setenv` 设的变量，此后所有方式启动的程序都会继承。
 
 ## 2. 方案
@@ -40,6 +44,8 @@ date: 2026-12-05
 | CLI · 官方账号 | `~/.claude`（只放账号登录与模型规则，不放中转认证） | 启动器显式设 `CLAUDE_CONFIG_DIR` |
 
 凡自行指定 `CLAUDE_CONFIG_DIR` 的启动器不受 launchd 全局值影响；未指定的 Claude 都落到 `~/.claude-api`。
+
+**`~/.claude-api/skills`：** 真目录，每个 skill 一个链接，与 `~/.claude/skills` 同源，由生成 skill 入口的同一个程序维护，保证与 skill 体系一致。
 
 **`~/.claude-api/settings.json`：** 按 `当前API配置基线.md`——`env` 里 `ANTHROPIC_BASE_URL`、各 `ANTHROPIC_DEFAULT_*_MODEL` 与 `_NAME`；`availableModels`；Key 用 `apiKeyHelper` 调 `claude-api key`，不写 `ANTHROPIC_AUTH_TOKEN`；不加 `modelPicker`（会与内置项重复）。`projects/` 改为该目录自有，不再链接到 `~/.claude/projects`。
 

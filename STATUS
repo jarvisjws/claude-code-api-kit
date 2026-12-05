@@ -11,10 +11,14 @@ updated: 2026-12-05
 ✓ 本机已套用：`~/.claude-api` 三个模型、Key 走 `apiKeyHelper`、`projects` 独立；`launchctl getenv CLAUDE_CONFIG_DIR` 已生效
 ✓ 谁改了配置：Claude 退出时把读到的设置写回共享的 `~/.claude/settings.json`（见 design.md）
 
+✓ 验收 2（部分）：VS Code 智能体 API 会话进程 `CLAUDE_CONFIG_DIR=~/.claude-api`（Dock 打开）；模型列表三个带星号；skill 正常（修正：`skills` 须为真目录）
+
 ## 下一步
 
-完全退出并重开 VS Code，抓 VS Code 智能体进程确认 `CLAUDE_CONFIG_DIR` 为 `~/.claude-api`，模型列表为三个带星号的模型（验收 2）。
+1. skill 入口生成程序同时维护 `~/.claude-api/skills`（与 skill 体系同源）。
+2. 用终端 `code` 打开 VS Code 再抓一次进程（验收 2 的另一种打开方式）。
+3. 清理 `~/.claude`，验收 3（改动 `~/.claude` 后 VS Code 不变）。
 
 ## 卡在哪
 
-等 Walter 重开 VS Code。
+无。
