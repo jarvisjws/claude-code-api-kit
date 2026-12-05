@@ -37,10 +37,10 @@ API 模式下：
 它会让你粘贴一次 Key（存进钥匙串，名为 `claude-api-key`，屏幕不显示），然后：
 
 1. 写好 `~/.claude-api`（设置、自己的 Claude Code、改动记录）；
-2. 在 shell 配置文件（`~/.zshrc`）里加一段带标记的内容，只在 VS Code 启动时生效，让 VS Code 也读取 `~/.claude-api`；
+2. 装一个登录项（`~/Library/LaunchAgents/local.claude-api.config-dir.plist`），每次登录时设好系统环境变量 `CLAUDE_CONFIG_DIR=~/.claude-api`，让 VS Code 的 Claude 智能体与 Claude 扩展都读这个目录——不论 VS Code 怎么打开；自行指定目录的启动器不受影响（旧版装在 `~/.zshrc` 的片段会被移除）；
 3. 如果有 `~/.local/bin`，把命令链接为 `~/.local/bin/claude-api`。
 
-然后**完全退出 VS Code，再从 Dock 打开**（不要在终端里用 `code` 打开）。
+然后**完全退出 VS Code，再打开**（Dock、Finder 或终端 `code` 都可以）。
 
 检查：
 
@@ -58,6 +58,8 @@ claude-api status
 | `claude-api update` | 更新 API 模式自己的 Claude Code |
 | `claude-api install` | 换 Key 或改选项后再运行一次 |
 | `claude-api uninstall` | 全部撤销；历史记录保留在 `~/.claude-api`（`--purge` 连同钥匙串条目一起删除） |
+| `claude-api key` | 只输出 Key（供 `apiKeyHelper` 或其他启动器调用） |
+| `claude-api config` | 输出 JSON：`interface`（现为 1）、`base_url`、`default_model`、`models`；格式不兼容地改动时 `interface` 加一 |
 
 `install` 可选参数：`--base-url`、`--model`、`--label`、`--key-command <输出 Key 的命令>`、`--no-vscode`。
 
@@ -65,7 +67,7 @@ claude-api status
 
 | 现象 | 处理 |
 | --- | --- |
-| VS Code 列表里没有 Claude Fable 5.2\* | 完全退出 VS Code，再从 Dock 打开。`claude-api status` 会显示 VS Code 是否读到了设置。 |
+| VS Code 列表里没有 Claude Fable 5.2\* | 完全退出 VS Code 再打开。`claude-api status` 会显示登录项与系统环境变量是否就绪。 |
 | `no API key` | 重新运行 `claude-api install`。 |
 | `authentication_error`／HTTP 401 | Key 错误或已吊销：`security delete-generic-password -s claude-api-key`，再 `claude-api install`。 |
 

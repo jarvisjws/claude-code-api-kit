@@ -6,8 +6,11 @@
 #   claude-api status               show every place this kit has touched
 #   claude-api update               update API mode's own Claude Code
 #   claude-api uninstall [--purge]  undo install (--purge also deletes history and the Keychain item)
+#   claude-api key                  print only the API key, for apiKeyHelper or another launcher
+#   claude-api config               print JSON (interface 1): base_url, default_model, models
 #
-# Environment for tests: CLAUDE_API_HOME (default ~/.claude-api), CLAUDE_API_RC (shell file).
+# Environment for tests: CLAUDE_API_HOME (default ~/.claude-api), CLAUDE_API_RC (shell file),
+# CLAUDE_API_AGENTS (LaunchAgents folder), CLAUDE_API_NO_LAUNCHCTL=1 (do not touch launchd).
 set -euo pipefail
 
 API_HOME="${CLAUDE_API_HOME:-$HOME/.claude-api}"
@@ -18,12 +21,19 @@ CLAUDE_BIN="$RUNTIME/node_modules/.bin/claude"
 DEFAULT_KEY_ITEM="claude-api-key"
 MARK_BEGIN="# >>> claude-api >>>"
 MARK_END="# <<< claude-api <<<"
+AGENT_LABEL="local.claude-api.config-dir"
+AGENT_PLIST="${CLAUDE_API_AGENTS:-$HOME/Library/LaunchAgents}/$AGENT_LABEL.plist"
+INTERFACE=1
 
 BASE_URL="https://aimasscloud.com"
 MODEL="claude-fable-5-2"
 LABEL="Claude Fable 5.2*"
 BEHAVES_AS="claude-fable-5-1"
 KEY_COMMAND="security find-generic-password -s $DEFAULT_KEY_ITEM -w"
+# Optional: several models as "alias=id|display name|context;..." (e.g. fable, opus, sonnet).
+# Unset: one model, locked (MODEL/LABEL). SETTINGS_MODEL: the default model setting, if any.
+MODELS=""
+SETTINGS_MODEL=""
 [ -f "$CONFIG" ] && . "$CONFIG"
 
 fail() { echo "claude-api: $*" >&2; exit 1; }
@@ -46,49 +56,83 @@ remove_rc_block() {
   cat "$rc.claude-api.tmp" >"$rc" && rm -f "$rc.claude-api.tmp"
 }
 
-# VS Code runs the login shell once at start with VSCODE_RESOLVING_ENVIRONMENT set and keeps the
-# result. Only then is CLAUDE_CONFIG_DIR set, so VS Code's Claude Code agent and the Claude
-# extension also see the API model, while Claude sessions that VS Code starts through GitHub
-# Copilot keep their own settings. VS Code's own terminals drop it again.
-write_rc_block() {
-  local rc="$1"
-  remove_rc_block "$rc"
-  cat >>"$rc" <<EOF
-$MARK_BEGIN
-# Managed by claude-api (claude-api status / claude-api uninstall). Applies only while VS Code reads its environment.
-if [ -n "\$VSCODE_RESOLVING_ENVIRONMENT" ]; then export CLAUDE_CONFIG_DIR="$API_HOME"
-elif [ "\$TERM_PROGRAM" = vscode ] && [ "\$CLAUDE_CONFIG_DIR" = "$API_HOME" ]; then unset CLAUDE_CONFIG_DIR; fi
-$MARK_END
+# VS Code starts its Claude Code agent and the Claude extension with VS Code's own environment.
+# A login-time launchd variable reaches VS Code however it is opened (Dock, Finder or `code` in a
+# terminal); a shell-file hook only works from the Dock and falls back silently otherwise.
+# Launchers that pick their own folder set CLAUDE_CONFIG_DIR themselves and are not affected.
+write_launch_agent() {
+  mkdir -p "$(dirname "$AGENT_PLIST")"
+  cat >"$AGENT_PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$AGENT_LABEL</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/launchctl</string><string>setenv</string><string>CLAUDE_CONFIG_DIR</string><string>$API_HOME</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
 EOF
+  [ -n "${CLAUDE_API_NO_LAUNCHCTL:-}" ] || /bin/launchctl setenv CLAUDE_CONFIG_DIR "$API_HOME"
+}
+
+remove_launch_agent() {
+  [ -f "$AGENT_PLIST" ] || return 0
+  rm -f "$AGENT_PLIST"
+  if [ -z "${CLAUDE_API_NO_LAUNCHCTL:-}" ] && [ "$(/bin/launchctl getenv CLAUDE_CONFIG_DIR)" = "$API_HOME" ]; then
+    /bin/launchctl unsetenv CLAUDE_CONFIG_DIR
+  fi
 }
 
 # One settings file serves every entry point: this command, the VS Code agent and the extension.
 # apiKeyHelper fetches the key, so it is never in the environment that Claude's tools inherit.
-# Every alias and background task maps to the one model; availableModels refuses any other,
-# including a server-side switch; modelPicker shows it under its label; behavesAs lets an older
-# Claude Code that does not know the model handle it like a known one.
+# One model (default): every alias and background task maps to it; availableModels refuses any
+# other; modelPicker shows it under its label; behavesAs lets an older Claude Code handle it.
+# MODELS: each alias maps to its own model and display name; availableModels lists the aliases.
+# Keys this kit does not manage (hooks, theme, ...) are kept; a token in env is removed.
 write_settings() {
-  local m; m=$(json "$MODEL")
-  cat >"$API_HOME/settings.json" <<EOF
-{
-  "apiKeyHelper": $(json "$KEY_COMMAND"),
-  "model": $m,
-  "availableModels": [$m],
-  "modelPicker": {
-    "replaceBuiltInOptions": true,
-    "options": [{"model": $m, "label": $(json "$LABEL"), "description": "API access", "behavesAs": $(json "$BEHAVES_AS")}]
-  },
-  "env": {
-    "ANTHROPIC_BASE_URL": $(json "$BASE_URL"),
-    "ANTHROPIC_DEFAULT_FABLE_MODEL": $m,
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": $m,
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": $m,
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": $m,
-    "ANTHROPIC_SMALL_FAST_MODEL": $m,
-    "DISABLE_AUTOUPDATER": "1"
-  }
-}
-EOF
+  KIT_HELPER="$KEY_COMMAND" KIT_MODEL="$MODEL" KIT_LABEL="$LABEL" KIT_BEHAVES="$BEHAVES_AS" \
+  KIT_URL="$BASE_URL" KIT_MODELS="$MODELS" KIT_SETTINGS_MODEL="$SETTINGS_MODEL" \
+  /usr/bin/python3 - "$API_HOME/settings.json" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+try:
+    with open(path) as f: s = json.load(f)
+except (OSError, ValueError):
+    s = {}
+e = os.environ
+env = {k: v for k, v in (s.get("env") or {}).items()
+       if k not in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY") and not k.startswith("ANTHROPIC_DEFAULT_")}
+env["ANTHROPIC_BASE_URL"] = e["KIT_URL"]
+env["DISABLE_AUTOUPDATER"] = "1"
+s["apiKeyHelper"] = e["KIT_HELPER"]
+models = [m for m in e["KIT_MODELS"].split(";") if m.strip()]
+if models:
+    aliases = []
+    for item in models:
+        alias, rest = item.split("=", 1)
+        mid, name = rest.split("|")[:2]
+        env[f"ANTHROPIC_DEFAULT_{alias.upper()}_MODEL"] = mid
+        env[f"ANTHROPIC_DEFAULT_{alias.upper()}_MODEL_NAME"] = name
+        aliases.append(alias)
+    env["ANTHROPIC_MODEL"] = models[0].split("=", 1)[1].split("|")[0]
+    s["availableModels"] = aliases
+    s.pop("modelPicker", None)
+else:
+    m = e["KIT_MODEL"]
+    for a in ("FABLE", "OPUS", "SONNET", "HAIKU"):
+        env[f"ANTHROPIC_DEFAULT_{a}_MODEL"] = m
+    env["ANTHROPIC_SMALL_FAST_MODEL"] = m
+    s["availableModels"] = [m]
+    s["modelPicker"] = {"replaceBuiltInOptions": True, "options": [
+        {"model": m, "label": e["KIT_LABEL"], "description": "API access", "behavesAs": e["KIT_BEHAVES"]}]}
+s["model"] = e["KIT_SETTINGS_MODEL"] or (s.get("model") if models else e["KIT_MODEL"]) or e["KIT_MODEL"]
+s["env"] = env
+tmp = path + ".tmp"
+with open(tmp, "w") as f: json.dump(s, f, indent=2, ensure_ascii=False); f.write("\n")
+os.replace(tmp, path)
+PY
 }
 
 install_runtime() {
@@ -128,12 +172,14 @@ cmd_install() {
     have_key || fail "key was not stored."
   fi
 
-  printf 'BASE_URL=%q\nMODEL=%q\nLABEL=%q\nBEHAVES_AS=%q\nKEY_COMMAND=%q\n' \
-    "$BASE_URL" "$MODEL" "$LABEL" "$BEHAVES_AS" "$KEY_COMMAND" >"$CONFIG"
+  printf 'BASE_URL=%q\nMODEL=%q\nLABEL=%q\nBEHAVES_AS=%q\nKEY_COMMAND=%q\nMODELS=%q\nSETTINGS_MODEL=%q\n' \
+    "$BASE_URL" "$MODEL" "$LABEL" "$BEHAVES_AS" "$KEY_COMMAND" "$MODELS" "$SETTINGS_MODEL" >"$CONFIG"
   install_runtime "$from" "$version"
   write_settings
   local rc="" link=""
-  if [ "$vscode" = 1 ]; then rc="$(rc_file)"; write_rc_block "$rc"; fi
+  # Older installs put a hook in the shell file; the launchd variable replaces it.
+  remove_rc_block "$(rc_file)"
+  if [ "$vscode" = 1 ]; then write_launch_agent; else remove_launch_agent; fi
   # Put this command on PATH when ~/.local/bin is there, so `claude-api` works in any terminal.
   local self; self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
   if [ -z "${CLAUDE_API_RC:-}" ] && [ -d "$HOME/.local/bin" ] && [ "$self" != "$HOME/.local/bin/claude-api" ]; then
@@ -145,13 +191,13 @@ cmd_install() {
   "config_dir": $(json "$API_HOME"),
   "claude": $(json "$(readlink "$CLAUDE_BIN" 2>/dev/null || echo "$CLAUDE_BIN")"),
   "claude_source": $(json "${from:-npm @anthropic-ai/claude-code@$version}"),
-  "shell_file": $(json "$rc"),
+  "launch_agent": $(json "$([ "$vscode" = 1 ] && echo "$AGENT_PLIST")"),
   "command": $(json "$link"),
   "key_command": $(json "$KEY_COMMAND")
 }
 EOF
   echo "Installed. Check: claude-api status"
-  [ "$vscode" = 1 ] && echo "VS Code: quit it completely and open it again (from the Dock) to see $LABEL."
+  [ "$vscode" = 1 ] && echo "VS Code: quit it completely and open it again (any way) to use $API_HOME."
   return 0
 }
 
@@ -163,11 +209,11 @@ cmd_status() {
   echo "Key             $(have_key && echo "$ok readable" || echo "$no not readable") via: $KEY_COMMAND"
   echo "Claude Code     $([ -x "$CLAUDE_BIN" ] && "$CLAUDE_BIN" --version 2>/dev/null | head -1 || echo "$no missing") ($CLAUDE_BIN)"
   echo "Settings        $([ -f "$API_HOME/settings.json" ] && echo "$ok" || echo "$no") $API_HOME/settings.json"
-  rc="$(sed -n 's/.*"shell_file": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
-  if [ -n "$rc" ]; then
-    echo "VS Code hook    $(grep -qxF "$MARK_BEGIN" "$rc" 2>/dev/null && echo "$ok" || echo "$no missing") in $rc"
+  if [ -f "$AGENT_PLIST" ]; then
+    local now; now="$(/bin/launchctl getenv CLAUDE_CONFIG_DIR 2>/dev/null || true)"
+    echo "VS Code folder  $([ "$now" = "$API_HOME" ] && echo "$ok" || echo "$no launchd has '${now:-unset}'") via $AGENT_PLIST"
   else
-    echo "VS Code hook    not installed (--no-vscode)"
+    echo "VS Code folder  not installed (--no-vscode)"
   fi
   local link; link="$(sed -n 's/.*"command": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
   [ -n "$link" ] && echo "Command         $([ -L "$link" ] && echo "✔" || echo "✘ missing") $link"
@@ -186,8 +232,8 @@ cmd_update() {
 }
 
 cmd_uninstall() {
-  local rc; rc="$(sed -n 's/.*"shell_file": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
-  [ -n "$rc" ] && remove_rc_block "$rc"
+  remove_rc_block "$(rc_file)"
+  remove_launch_agent
   local link; link="$(sed -n 's/.*"command": "\(.*\)".*/\1/p' "$MANIFEST" 2>/dev/null)"
   [ -n "$link" ] && [ -L "$link" ] && rm -f "$link"
   rm -rf "$RUNTIME" "$API_HOME/settings.json" "$CONFIG" "$MANIFEST"
@@ -212,7 +258,35 @@ cmd_run() {
   exec "$CLAUDE_BIN" "$@"
 }
 
+cmd_key() {
+  local k; k="$(bash -c "$KEY_COMMAND" 2>/dev/null || true)"
+  [ -n "$k" ] || fail "no API key from: $KEY_COMMAND"
+  printf '%s\n' "$k"
+}
+
+# Stable interface for other launchers. Bump INTERFACE on incompatible changes.
+cmd_config() {
+  KIT_INTERFACE="$INTERFACE" KIT_URL="$BASE_URL" KIT_MODEL="$MODEL" KIT_LABEL="$LABEL" KIT_MODELS="$MODELS" \
+  /usr/bin/python3 - <<'PY'
+import json, os
+e = os.environ
+items = [m for m in e["KIT_MODELS"].split(";") if m.strip()]
+models = []
+for item in items:
+    alias, rest = item.split("=", 1)
+    parts = rest.split("|")
+    models.append({"alias": alias, "id": parts[0], "name": parts[1],
+                   "context": int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else None})
+if not models:
+    models = [{"alias": None, "id": e["KIT_MODEL"], "name": e["KIT_LABEL"], "context": None}]
+print(json.dumps({"interface": int(e["KIT_INTERFACE"]), "base_url": e["KIT_URL"],
+                  "default_model": models[0]["id"], "models": models}, ensure_ascii=False, indent=2))
+PY
+}
+
 case "${1:-}" in
+  key) cmd_key ;;
+  config) cmd_config ;;
   install) shift; cmd_install "$@" ;;
   status) cmd_status ;;
   update) shift; cmd_update "$@" ;;
