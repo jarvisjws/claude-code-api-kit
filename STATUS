@@ -1,18 +1,19 @@
 ---
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 # STATUS
 
 ## 做到哪
 
-- Copilot：三个模型都带星号（Fable 5.2*、Opus 5.5*、Sonnet 5.5*），显示上下文
-- Claude agent：别名方案已应用（`availableModels: ['fable','opus','sonnet']`）
-- 两个配置文件都已按标准修正，待重启验证
+✓ Copilot：三个模型都带星号，显示上下文（1.1M）
+✓ Claude agent：三个模型都带星号，显示 effort（High）
+✓ 配置标准已验证通过
 
 ## 下一步
 
-家主重启 VS Code 后截图确认两个 agent 的模型列表
+1. 验证切换脚本 `tools/claude-switch` 在两种模式间切换
+2. 完善 CLI 独立配置（如需要）
 
 ## 卡在哪
 
