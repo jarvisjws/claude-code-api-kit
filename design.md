@@ -95,3 +95,8 @@ date: 2026-12-04
 1. 生成 CLI 官方配置文件 `~/.claude/settings.cli.json`
 2. 在 CLI 中用 `--settings` 参数测试官方模式
 3. 确认 VS Code 仍保持 API 模式
+
+**已验证的机制（2026-12-05 09:18）：**
+- `--settings` 参数是**叠加**，不是替换：先读默认 `~/.claude/settings.json`，再用指定文件覆盖
+- 冲突：默认文件的 `env.ANTHROPIC_AUTH_TOKEN` 和 CLI 文件的 `apiKeyHelper` 同时存在导致报错
+- 解决：CLI 配置文件必须显式设置 `"env": {}` 来覆盖默认文件的 env 块
