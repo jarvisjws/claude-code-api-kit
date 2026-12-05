@@ -76,3 +76,22 @@ date: 2026-12-04
 - SDK 判定：`availableModels` 用完整 id（`claude-fable-5-2`）→ 短名；用别名（`fable`）→ 自定义名
 - 修改：`~/.claude/settings.json` 的 `availableModels` 从 `['claude-fable-5-2','claude-opus-5-5','claude-sonnet-5-5']` 改成 `['fable','opus','sonnet']`
 - 预期：重启 VS Code 后 Claude agent 显示 `Claude Fable 5.2* | Claude Opus 5.5* | Claude Sonnet 5.5*`
+
+## 5. VS Code 和 CLI 分别配置方案（2026-12-05）
+
+**核心问题：** VS Code Claude agent 和 CLI 都读 `~/.claude/settings.json`，无法让两者用不同配置。
+
+**方案 A（推荐）：** CLI 用 `--settings` 参数
+- VS Code 继续用 `~/.claude/settings.json`（API 模式）
+- CLI 创建独立配置 `~/.claude/settings.cli.json`（官方模式）
+- CLI 启动时指定：`claude --settings ~/.claude/settings.cli.json`
+- 或创建别名：`alias claude-cli='claude --settings ~/.claude/settings.cli.json'`
+
+**方案 B：** 用切换脚本在两种模式间切换
+- 适合"VS Code 和 CLI 同时用同一模式"的场景
+- 切换后两者都生效，但不能独立
+
+**验证步骤：**
+1. 生成 CLI 官方配置文件 `~/.claude/settings.cli.json`
+2. 在 CLI 中用 `--settings` 参数测试官方模式
+3. 确认 VS Code 仍保持 API 模式

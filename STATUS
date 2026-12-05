@@ -6,14 +6,16 @@ updated: 2026-12-05
 
 ## 做到哪
 
-✓ Copilot：三个模型都带星号，显示上下文（1.1M）
-✓ Claude agent：三个模型都带星号，显示 effort（High）
-✓ 配置标准已验证通过
+✓ VS Code 两个 agent 配置完成并验证通过
+✓ CLI 和 VS Code 分离配置方案已实施：
+  - `~/.claude/settings.json` (API 模式，VS Code 用)
+  - `~/.claude/settings.cli.json` (官方模式，CLI 用)
 
 ## 下一步
 
-1. 验证切换脚本 `tools/claude-switch` 在两种模式间切换
-2. 完善 CLI 独立配置（如需要）
+家主在 CLI 中验证切换：
+1. `claude --settings ~/.claude/settings.cli.json` 验证官方模式
+2. `claude` 验证默认 API 模式
 
 ## 卡在哪
 
