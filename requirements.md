@@ -29,7 +29,7 @@ date: 2026-12-05
 ## 验收标准
 
 1. VS Code 重启后，Copilot 显示三个模型（Fable 5.2*、Opus 5.5*、Sonnet 5.5*），Fable 显示上下文 1.1M
-2. VS Code 智能体运行时，其 Claude 进程的 `CLAUDE_CONFIG_DIR` 为 `/Users/jiawei/.claude-api`（从 Dock 打开、从终端 `code` 打开各测一次）；显示三个带星号的模型与 effort（High）
+2. VS Code 智能体运行时，其 Claude 进程的 `CLAUDE_CONFIG_DIR` 为 `~/.claude-api` 的绝对路径（从 Dock 打开、从终端 `code` 打开各测一次）；显示三个带星号的模型与 effort（High）
 3. 修改 `~/.claude/settings.json` 后重开 VS Code，VS Code 的模型列表不变
 4. `claude-api config` 输出合法 JSON 且含 `"interface": 1`；`claude-api key` 只输出 Key
 5. CLI 两种模式各启动一次、来回切换三次，VS Code 的列表与 `~/.claude-api` 均不变
