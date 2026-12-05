@@ -6,13 +6,15 @@ updated: 2026-12-05
 
 ## 做到哪
 
-✓ 配置文档完成
-✗ 配置被改动：availableModels 和 env 变量丢失，已恢复
+✓ 需求、设计按定稿方案改写（切换只换配置目录；VS Code 固定 `~/.claude-api`；对外 `key`/`config` 接口）
+✓ `bin/claude-api`：登录项设 `CLAUDE_CONFIG_DIR`（取代 `~/.zshrc` 片段）、`key`/`config`、可选多模型、合并保留 hooks 等；`claude-switch` 停用；经代码审查修正
+✓ 本机已套用：`~/.claude-api` 三个模型、Key 走 `apiKeyHelper`、`projects` 独立；`launchctl getenv CLAUDE_CONFIG_DIR` 已生效
+✓ 谁改了配置：Claude 退出时把读到的设置写回共享的 `~/.claude/settings.json`（见 design.md）
 
 ## 下一步
 
-请重启 VS Code 验证模型列表恢复正常
+完全退出并重开 VS Code，抓 VS Code 智能体进程确认 `CLAUDE_CONFIG_DIR` 为 `~/.claude-api`，模型列表为三个带星号的模型（验收 2）。
 
 ## 卡在哪
 
-需要查清楚谁改了配置文件
+等 Walter 重开 VS Code。
