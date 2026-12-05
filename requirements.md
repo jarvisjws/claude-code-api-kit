@@ -20,22 +20,24 @@ date: 2026-12-05
 ## 成果
 
 完成后：
-1. VS Code Copilot 和 Claude agent 都能显示自定义 API 的三个模型（Claude Fable 5.2*、Claude Opus 5.5*、Claude Sonnet 5.5*），名称带星号，显示上下文或 effort
-2. CLI 能在两种认证方式间切换，不影响 VS Code
-3. 切换脚本或方法清晰可用，不会产生配置冲突
-4. 密钥通过 secret 工具管理，不明文写在配置里
+1. VS Code Copilot 和 Claude 智能体都显示自定义 API 的三个模型（Claude Fable 5.2*、Claude Opus 5.5*、Claude Sonnet 5.5*），名称带星号，显示上下文或 effort
+2. Claude Code CLI 能在“官方账号 / 自定义 API”两种模式间切换；切换只选择不同的配置目录，不改任何设置文件
+3. VS Code 的 Claude 固定使用独立配置目录 `~/.claude-api`，无论 VS Code 以何种方式打开
+4. 对外提供 `claude-api key`、`claude-api config`（JSON，带 `interface` 版本号），任何启动器都可调用
+5. 密钥只经 secret 工具与钥匙串，不明文出现在任何配置里
 
 ## 验收标准
 
-1. 当 VS Code 重启后，Copilot 显示三个模型（Fable 5.2*、Opus 5.5*、Sonnet 5.5*），Fable 显示上下文 1.1M
-2. 当 VS Code 重启后，Claude agent 显示三个模型（Claude Fable 5.2*、Claude Opus 5.5*、Claude Sonnet 5.5*），显示 effort（High）
-3. 当在 CLI 运行指定命令时，能用官方登录方式启动，不报配置冲突错误
-4. 当在 CLI 运行默认命令时，能用自定义 API 启动，显示 Fable 5.2*
-5. 当切换 CLI 认证方式时，VS Code 的配置不受影响
+1. VS Code 重启后，Copilot 显示三个模型（Fable 5.2*、Opus 5.5*、Sonnet 5.5*），Fable 显示上下文 1.1M
+2. VS Code 智能体运行时，其 Claude 进程的 `CLAUDE_CONFIG_DIR` 为 `/Users/jiawei/.claude-api`（从 Dock 打开、从终端 `code` 打开各测一次）；显示三个带星号的模型与 effort（High）
+3. 修改 `~/.claude/settings.json` 后重开 VS Code，VS Code 的模型列表不变
+4. `claude-api config` 输出合法 JSON 且含 `"interface": 1`；`claude-api key` 只输出 Key
+5. CLI 两种模式各启动一次、来回切换三次，VS Code 的列表与 `~/.claude-api` 均不变
+6. 设置文件、日志、提交里都没有 Key 明文
 
 ## 不做什么
 
 1. 不修改 Claude CLI 或 VS Code 的源码
-2. 不让 VS Code 的两个 agent 使用不同的认证方式（它们共享配置）
-3. 不实现自动检测当前使用哪种认证方式（只能通过配置文件判断）
-4. 不支持同时运行两种认证方式的 CLI 实例
+2. 不让 VS Code 的两个 Claude（插件与智能体）使用不同的认证方式：二者共用 `~/.claude-api`
+3. 不再维护靠改写 `settings.json` 切换模式的脚本（`tools/claude-switch` 停用）
+4. 不实现自动检测当前使用哪种认证方式
