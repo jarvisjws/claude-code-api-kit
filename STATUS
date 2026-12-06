@@ -18,6 +18,8 @@ updated: 2026-12-06
 
 ✓ `~/.claude` 已清理：中转设置移除，含 Key 的副本打码归档；本机 Key 原文命中为 0
 
+✓ 中转站检测：`scripts/relay-audit.py`（design.md 第 5 节）；aimasscloud Fable 5.2 得 58/100（风险）
+
 ## 下一步
 
 1. 重开 VS Code 的 Claude 会话，确认 Fable 会话按 1M 工作（验收 7 的后半）。
