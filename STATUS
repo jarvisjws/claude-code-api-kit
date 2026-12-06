@@ -21,4 +21,4 @@ updated: 2026-12-05
 
 ## 卡在哪
 
-无。
+暂停（12-06）：等御势会话把 skill 发布收回御势（发布目标含 `~/.claude-api/skills`）。完成后从“下一步”第 1 条继续；此前 `~/.claude-api/skills` 保留手建链接，与 `~/.claude/skills` 一致。
