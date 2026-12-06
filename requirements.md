@@ -25,6 +25,7 @@ date: 2026-12-05
 3. VS Code 的 Claude 固定使用独立配置目录 `~/.claude-api`，无论 VS Code 以何种方式打开
 4. 对外提供 `claude-api key`、`claude-api config`（JSON，带 `interface` 版本号），任何启动器都可调用
 5. 密钥只经 secret 工具与钥匙串，不明文出现在任何配置里
+6. VS Code 的 Claude 会话按模型真实上下文窗口工作（1M 模型不在 200K 压缩），由配置基线生成，重新安装不丢
 
 ## 验收标准
 
@@ -34,6 +35,7 @@ date: 2026-12-05
 4. `claude-api config` 输出合法 JSON 且含 `"interface": 1`；`claude-api key` 只输出 Key
 5. CLI 两种模式各启动一次、来回切换三次，VS Code 的列表与 `~/.claude-api` 均不变
 6. 设置文件、日志、提交里都没有 Key 明文
+7. 中转对超过 200K token 的请求正常回复；重开后的 VS Code Fable 会话按 1M 窗口工作，不在约 177K 处压缩
 
 ## 不做什么
 

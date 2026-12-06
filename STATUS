@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 
 # STATUS
@@ -13,12 +13,15 @@ updated: 2026-12-05
 
 ✓ 验收 2（部分）：VS Code 智能体 API 会话进程 `CLAUDE_CONFIG_DIR=~/.claude-api`（Dock 打开）；模型列表三个带星号；skill 正常（修正：`skills` 须为真目录）
 
+✓ skill 发布已收回御势（`publish-skills` 同时维护 `~/.claude-api/skills`）
+✓ 上下文窗口：VS Code 智能体的 Claude 2.1.304 不认识 `claude-fable-5-2`，按 200K 压缩；`MODELS` 中 1M 模型自动加 `[1m]`；中转实测 47.7 万 token 请求正常作答；本机已套用
+
 ## 下一步
 
-1. skill 入口生成程序同时维护 `~/.claude-api/skills`（与 skill 体系同源）。
+1. 重开 VS Code 的 Claude 会话，确认 Fable 会话按 1M 工作（验收 7 的后半）。
 2. 用终端 `code` 打开 VS Code 再抓一次进程（验收 2 的另一种打开方式）。
 3. 清理 `~/.claude`，验收 3（改动 `~/.claude` 后 VS Code 不变）。
 
 ## 卡在哪
 
-暂停（12-06）：等御势会话把 skill 发布收回御势（发布目标含 `~/.claude-api/skills`）。完成后从“下一步”第 1 条继续；此前 `~/.claude-api/skills` 保留手建链接，与 `~/.claude/skills` 一致。
+无。

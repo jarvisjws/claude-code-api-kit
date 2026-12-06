@@ -31,6 +31,8 @@ date: 2026-12-05
 
 **`/` 列表里的 skill。** VS Code 自己扫描 `~/.agents/skills`、`~/.copilot/skills`、`~/.claude/skills` 与工作区的同名目录（路径写死，不看 `CLAUDE_CONFIG_DIR`），再只显示 Claude 进程自己报告可用的那些。Claude 从 `CLAUDE_CONFIG_DIR/skills` 加载 skill，且**只认真目录**：整个 `skills` 是一个软链接时不加载；真目录里每个 skill 是软链接则可以。skill 只在 Claude 进程启动时读取，修好后要等新进程才生效。带数字前缀的 `/<编号>:<名字>` 是 VS Code 注入的本地插件（`agentPlugins/vscode-synced-customization-…`），与配置目录无关。
 
+**上下文窗口按 Claude 是否认识模型名来定。** 经中转时，Claude 认识的模型按官方窗口处理（Fable、Opus 5.5、Sonnet 5.5 均为 1M）；不认识的模型名按 200K 处理，约 177K 时自动压缩。VS Code 智能体用的 Claude 是 2.1.304，早于 Fable 5.2（需 2.1.321），所以不认识 `claude-fable-5-2`。这个版本里，`CLAUDE_CODE_MAX_CONTEXT_TOKENS` 对 `claude-` 开头的未知模型名不起作用（需 2.1.324）；可靠的办法是在模型名后加 `[1m]`。加了后缀的模型名按 1M 处理，发送前去掉后缀并带上 1M 的 beta 头。实测（2026-12-06）：中转对带此头、输入 47.7 万 token 的 Fable 请求正常作答。
+
 **VS Code 进程的环境从哪来。** 从 Dock 打开时，VS Code 会运行一次登录 shell 读取环境；从终端 `code` 打开时，直接沿用该终端的环境，不再读登录 shell。`launchctl setenv` 设的变量，此后所有方式启动的程序都会继承。
 
 ## 2. 方案
@@ -47,7 +49,7 @@ date: 2026-12-05
 
 **`~/.claude-api/skills`：** 真目录，每个 skill 一个链接，与 `~/.claude/skills` 同源，由生成 skill 入口的同一个程序维护，保证与 skill 体系一致。
 
-**`~/.claude-api/settings.json`：** 按 `当前API配置基线.md`——`env` 里 `ANTHROPIC_BASE_URL`、各 `ANTHROPIC_DEFAULT_*_MODEL` 与 `_NAME`；`availableModels`；Key 用 `apiKeyHelper` 调 `claude-api key`，不写 `ANTHROPIC_AUTH_TOKEN`；不加 `modelPicker`（会与内置项重复）。`projects/` 改为该目录自有，不再链接到 `~/.claude/projects`。
+**`~/.claude-api/settings.json`：** 按 `当前API配置基线.md`——`env` 里 `ANTHROPIC_BASE_URL`、各 `ANTHROPIC_DEFAULT_*_MODEL` 与 `_NAME`（`MODELS` 中上下文 ≥ 1M 的模型名自动加 `[1m]`；`config` 输出的 `id` 不带后缀）；`availableModels`；Key 用 `apiKeyHelper` 调 `claude-api key`，不写 `ANTHROPIC_AUTH_TOKEN`；不加 `modelPicker`（会与内置项重复）。`projects/` 改为该目录自有，不再链接到 `~/.claude/projects`。
 
 **对外接口（供任何启动器调用）：**
 

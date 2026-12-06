@@ -118,7 +118,13 @@ if models:
     aliases = []
     for item in models:
         alias, rest = item.split("=", 1)
-        mid, name = rest.split("|")[:2]
+        parts = rest.split("|")
+        mid, name = parts[:2]
+        # An older Claude Code that doesn't know the id assumes 200K and compacts there; the
+        # [1m] suffix declares a 1M window (stripped before sending, with the 1M beta header).
+        ctx = parts[2] if len(parts) > 2 else ""
+        if ctx.isdigit() and int(ctx) >= 1000000 and not mid.lower().endswith("[1m]"):
+            mid += "[1m]"
         env[f"ANTHROPIC_DEFAULT_{alias.upper()}_MODEL"] = mid
         env[f"ANTHROPIC_DEFAULT_{alias.upper()}_MODEL_NAME"] = name
         aliases.append(alias)

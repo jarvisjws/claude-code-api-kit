@@ -49,6 +49,12 @@ check "key not visible to Claude's tools" 'printf "%s" "$OUT" | grep -q -E "resu
 check "nothing written to ~/.claude (account)" '! ls "$HOME/.claude/projects" 2>/dev/null | grep -q -- "$(basename "$WORK")"'
 check "session kept in its own folder" '[ -d "$CLAUDE_API_HOME/projects" ]'
 
+# Several models: a 1M model gets [1m] so an older Claude Code doesn't compact it at 200K.
+printf 'MODELS=%q\n' 'fable=claude-fable-5-2|Fable*|1000000;sonnet=claude-sonnet-5-5|Sonnet*|200000' >>"$CLAUDE_API_HOME/config"
+"$CLI" install --claude "$SRC" --key-command "$KEYCMD" >/dev/null
+check "1M model declared with [1m], others unchanged" '/usr/bin/python3 -c "import json,sys; e=json.load(open(sys.argv[1]))[\"env\"]; sys.exit(0 if e[\"ANTHROPIC_DEFAULT_FABLE_MODEL\"]==\"claude-fable-5-2[1m]\" and e[\"ANTHROPIC_DEFAULT_SONNET_MODEL\"]==\"claude-sonnet-5-5\" else 1)" "$CLAUDE_API_HOME/settings.json"'
+check "config keeps the plain model id" '"$CLI" config | grep -q "\"claude-fable-5-2\"" && ! "$CLI" config | grep -q "\[1m\]"'
+
 STATUS="$("$CLI" status)"
 check "status reports key and VS Code folder" 'printf "%s" "$STATUS" | grep -q "readable" && printf "%s" "$STATUS" | grep -q "VS Code folder"'
 
