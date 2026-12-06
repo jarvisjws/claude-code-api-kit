@@ -16,11 +16,13 @@ updated: 2026-12-06
 ✓ skill 发布已收回御势（`publish-skills` 同时维护 `~/.claude-api/skills`）
 ✓ 上下文窗口：VS Code 智能体的 Claude 2.1.304 不认识 `claude-fable-5-2`，按 200K 压缩；`MODELS` 中 1M 模型自动加 `[1m]`；中转实测 47.7 万 token 请求正常作答；本机已套用
 
+✓ `~/.claude` 已清理：中转设置移除，含 Key 的副本打码归档；本机 Key 原文命中为 0
+
 ## 下一步
 
 1. 重开 VS Code 的 Claude 会话，确认 Fable 会话按 1M 工作（验收 7 的后半）。
 2. 用终端 `code` 打开 VS Code 再抓一次进程（验收 2 的另一种打开方式）。
-3. 清理 `~/.claude`，验收 3（改动 `~/.claude` 后 VS Code 不变）。
+3. 验收 3：改动 `~/.claude` 后重开 VS Code，模型列表不变。
 
 ## 卡在哪
 
