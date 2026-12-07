@@ -43,7 +43,7 @@ date: 2026-12-08
 
 ## 不做什么
 
-1. 不修改 Claude CLI 或 VS Code 的源码（成果 8 若只能靠修改 VS Code 实现，是否放宽此条待 Walter 确认）
+1. 不修改 Claude CLI 或 VS Code 的源码。例外（Walter 12-08 确认）：成果 8 若没有不改 VS Code 的路线，允许一处最小补丁，要求可撤销、VS Code 更新后一条命令即可重做
 2. 不让 VS Code 的两个 Claude（插件与智能体）使用不同的认证方式：二者共用 `~/.claude-vscode-api`
 3. 不再维护靠改写 `settings.json` 切换模式的脚本（`tools/claude-switch` 停用）
 4. 不实现自动检测当前使用哪种认证方式
