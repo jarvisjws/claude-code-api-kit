@@ -27,7 +27,7 @@ date: 2026-12-05
 
 所以要让两个 Claude 都用独立目录，`CLAUDE_CONFIG_DIR` 必须在 **VS Code 进程本身的环境**里。
 
-**VS Code 智能体的两种模式读不同目录。** native（“Anthropic”一栏）继承 VS Code 环境，读 `CLAUDE_CONFIG_DIR`；proxy（“Copilot”一栏）从零构造环境、只带 `HOME`，总是读 `~/.claude`，认证由 VS Code 注入、优先于该目录里的设置。
+**VS Code 智能体的两种模式读不同目录。** native（“Anthropic”一栏）继承 VS Code 环境，读 `CLAUDE_CONFIG_DIR`；proxy（“Copilot”一栏）从零构造环境、只带 `HOME`，总是读 `~/.claude`，认证由 VS Code 注入、优先于该目录里的设置。但 VS Code 自己列出、恢复会话时，用的是它进程里的 `CLAUDE_CONFIG_DIR`，只看那个目录下的 `projects/`。所以 proxy 会话写在 `~/.claude/projects` 的记录，一旦从内存释放就再也打不开（报 “not ready to open”），重建时还会报 “Session ID … is already in use”。解决办法是把 `~/.claude/projects` 做成指向 `CLAUDE_CONFIG_DIR/projects` 的链接，让两种模式的会话记录写在同一处。`projects` 用链接可以，`skills` 不行。
 
 **`/` 列表里的 skill。** VS Code 自己扫描 `~/.agents/skills`、`~/.copilot/skills`、`~/.claude/skills` 与工作区的同名目录（路径写死，不看 `CLAUDE_CONFIG_DIR`），再只显示 Claude 进程自己报告可用的那些。Claude 从 `CLAUDE_CONFIG_DIR/skills` 加载 skill，且**只认真目录**：整个 `skills` 是一个软链接时不加载；真目录里每个 skill 是软链接则可以。skill 只在 Claude 进程启动时读取，修好后要等新进程才生效。带数字前缀的 `/<编号>:<名字>` 是 VS Code 注入的本地插件（`agentPlugins/vscode-synced-customization-…`），与配置目录无关。
 
