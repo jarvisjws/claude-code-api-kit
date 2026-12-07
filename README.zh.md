@@ -60,6 +60,7 @@ claude-api status
 | `claude-api uninstall` | 全部撤销；历史记录保留在 `~/.claude-vscode-api`（`--purge` 连同钥匙串条目一起删除） |
 | `claude-api key` | 只输出 Key（供 `apiKeyHelper` 或其他启动器调用） |
 | `claude-api config` | 输出 JSON：`interface`（现为 1）、`base_url`、`default_model`、`models`；格式不兼容地改动时 `interface` 加一 |
+| `claude-api vscode-images on\|off\|status` | 让 VS Code 智能体能给这些模型附图（VS Code 把它们标成不支持图片；只改一个值，`off` 撤销；VS Code 更新后再运行一次 `on`），然后完全退出并重开 VS Code |
 
 `install` 可选参数：`--base-url`、`--model`、`--label`、`--key-command <输出 Key 的命令>`、`--no-vscode`。
 

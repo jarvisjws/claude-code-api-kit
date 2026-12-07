@@ -60,6 +60,7 @@ claude-api status
 | `claude-api uninstall` | undo everything; history stays in `~/.claude-vscode-api` (`--purge` deletes it and the Keychain item) |
 | `claude-api key` | print only the key (for `apiKeyHelper` or another launcher) |
 | `claude-api config` | print JSON: `interface` (now 1), `base_url`, `default_model`, `models`; `interface` goes up on incompatible changes |
+| `claude-api vscode-images on\|off\|status` | let the VS Code agent attach images to these models (VS Code marks them as no-image; one value is changed, undo with `off`; run `on` again after a VS Code update), then quit and reopen VS Code |
 
 Options for `install`: `--base-url`, `--model`, `--label`, `--key-command <command that prints the key>`, `--no-vscode`.
 

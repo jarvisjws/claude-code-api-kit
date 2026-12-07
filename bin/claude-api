@@ -8,9 +8,11 @@
 #   claude-api uninstall [--purge]  undo install (--purge also deletes history and the Keychain item)
 #   claude-api key                  print only the API key, for apiKeyHelper or another launcher
 #   claude-api config               print JSON (interface 1): base_url, default_model, models
+#   claude-api vscode-images [on|off|status]  let VS Code's agent attach images to these models
 #
 # Environment for tests: CLAUDE_API_HOME (default ~/.claude-vscode-api), CLAUDE_API_RC (shell file),
-# CLAUDE_API_AGENTS (LaunchAgents folder), CLAUDE_API_NO_LAUNCHCTL=1 (do not touch launchd).
+# CLAUDE_API_AGENTS (LaunchAgents folder), CLAUDE_API_NO_LAUNCHCTL=1 (do not touch launchd),
+# CLAUDE_API_VSCODE_APP (VS Code application, default /Applications/Visual Studio Code.app).
 set -euo pipefail
 
 # Named for who uses it: VS Code's Claude, on an API key. Older installs used ~/.claude-api.
@@ -29,6 +31,8 @@ MARK_END="# <<< claude-api <<<"
 AGENT_LABEL="local.claude-api.config-dir"
 AGENT_PLIST="${CLAUDE_API_AGENTS:-$HOME/Library/LaunchAgents}/$AGENT_LABEL.plist"
 INTERFACE=1
+VSCODE_APP="${CLAUDE_API_VSCODE_APP:-/Applications/Visual Studio Code.app}"
+AGENT_HOST_JS="$VSCODE_APP/Contents/Resources/app/out/vs/platform/agentHost/node/agentHostMain.js"
 
 BASE_URL="https://aimasscloud.com"
 MODEL="claude-fable-5-2"
@@ -239,6 +243,34 @@ cmd_status() {
     local seen; seen="$(grep -h "Native account check" "$log" | tail -1 | sed -n 's/.*setUp=\([a-z]*\).*/\1/p')"
     echo "VS Code agent   last check: $([ "$seen" = true ] && echo "$ok sees the API config" || echo "${seen:-no record} (reopen VS Code from the Dock)")"
   fi
+  [ -f "$AGENT_HOST_JS" ] && echo "VS Code images  $(cmd_vscode_images status 2>&1 | sed 's/^VS Code agent images for API models: //') (claude-api vscode-images on|off)"
+}
+
+# VS Code's agent host marks every "Anthropic" (native) model as unable to take images; the
+# models can. One value flips that; the anchor must match exactly once or nothing is changed.
+# A VS Code update replaces the file, so status reads "off" again until `on` is run.
+cmd_vscode_images() {
+  local action="${1:-status}"
+  case "$action" in on|off|status) ;; *) fail "usage: claude-api vscode-images [on|off|status]" ;; esac
+  [ -f "$AGENT_HOST_JS" ] || fail "VS Code agent host not found: $AGENT_HOST_JS"
+  KIT_ACTION="$action" /usr/bin/python3 - "$AGENT_HOST_JS" <<'PY'
+import os, re, sys
+path, action = sys.argv[1], os.environ["KIT_ACTION"]
+with open(path, encoding="utf-8") as f: text = f.read()
+anchor = re.compile(r"(name:[A-Za-z_$][\w$]*\.displayName,supportsVision:)!([01])")
+found = anchor.findall(text)
+if len(found) != 1:
+    sys.exit("claude-api: this VS Code version is not recognised (%d matches); nothing changed." % len(found))
+state = "on" if found[0][1] == "0" else "off"
+if action == "status" or action == state:
+    print("VS Code agent images for API models: " + state); sys.exit(0)
+text = anchor.sub(lambda m: m.group(1) + ("!0" if action == "on" else "!1"), text)
+tmp = path + ".claude-api.tmp"
+with open(tmp, "w", encoding="utf-8") as f: f.write(text)
+os.chmod(tmp, os.stat(path).st_mode & 0o777)
+os.replace(tmp, path)
+print("VS Code agent images for API models: %s. Quit VS Code (Cmd+Q) and reopen to apply." % action)
+PY
 }
 
 cmd_update() {
@@ -306,6 +338,7 @@ case "${1:-}" in
   config) cmd_config ;;
   install) shift; cmd_install "$@" ;;
   status) cmd_status ;;
+  vscode-images) shift; cmd_vscode_images "$@" ;;
   update) shift; cmd_update "$@" ;;
   uninstall) shift; cmd_uninstall "$@" ;;
   *) cmd_run "$@" ;;
