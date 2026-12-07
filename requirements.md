@@ -1,6 +1,6 @@
 ---
 title: claude-code-api-kit 需求
-date: 2026-12-05
+date: 2026-12-08
 ---
 
 # 需求
@@ -27,6 +27,7 @@ date: 2026-12-05
 5. 密钥只经 secret 工具与钥匙串，不明文出现在任何配置里
 6. VS Code 的 Claude 会话按模型真实上下文窗口工作（1M 模型不在 200K 压缩），由配置基线生成，重新安装不丢
 7. 能在本地检测中转站真伪与注水（参照 apitest 的 10 项，针对 Claude 调整），Key 不交给第三方网站
+8. VS Code 智能体面板里，能直接给自定义 API 的模型（至少 Claude Fable 5.2*）附图片，模型能读到图片；VS Code 更新后仍然可用，或能一步恢复
 
 ## 验收标准
 
@@ -38,10 +39,11 @@ date: 2026-12-05
 6. 设置文件、日志、提交里都没有 Key 明文
 7. 中转对超过 200K token 的请求正常回复；重开后的 VS Code Fable 会话按 1M 窗口工作，不在约 177K 处压缩
 8. `scripts/relay-audit.py` 对指定模型跑完 10 项评分与参考项，给出总分与等级；每项结论有可复现的数据，Key 不出现在输出里
+9. 在 VS Code 智能体面板新建 Claude Fable 5.2* 会话，粘贴一张图片并提问，模型正确描述图片内容；VS Code 更新到新版本后重复一次仍通过（若要恢复，只需运行一条命令）
 
 ## 不做什么
 
-1. 不修改 Claude CLI 或 VS Code 的源码
+1. 不修改 Claude CLI 或 VS Code 的源码（成果 8 若只能靠修改 VS Code 实现，是否放宽此条待 Walter 确认）
 2. 不让 VS Code 的两个 Claude（插件与智能体）使用不同的认证方式：二者共用 `~/.claude-vscode-api`
 3. 不再维护靠改写 `settings.json` 切换模式的脚本（`tools/claude-switch` 停用）
 4. 不实现自动检测当前使用哪种认证方式
