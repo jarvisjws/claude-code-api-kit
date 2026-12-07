@@ -29,6 +29,8 @@ date: 2026-12-05
 
 **VS Code 智能体的两种模式读不同目录。** native（“Anthropic”一栏）继承 VS Code 环境，读 `CLAUDE_CONFIG_DIR`；proxy（“Copilot”一栏）从零构造环境、只带 `HOME`，总是读 `~/.claude`，认证由 VS Code 注入、优先于该目录里的设置。但 VS Code 自己列出、恢复会话时，用的是它进程里的 `CLAUDE_CONFIG_DIR`，只看那个目录下的 `projects/`。所以 proxy 会话写在 `~/.claude/projects` 的记录，一旦从内存释放就再也打不开（报 “not ready to open”），重建时还会报 “Session ID … is already in use”。解决办法是把 `~/.claude/projects` 做成指向 `CLAUDE_CONFIG_DIR/projects` 的链接，让两种模式的会话记录写在同一处。`projects` 用链接可以，`skills` 不行。
 
+**图片。** VS Code 智能体把 native（“Anthropic”一栏）的模型一律标成不支持图片（agent-host 里 `supportsVision:!1` 是写死的），所以面板里不能给这些模型附图。proxy（“Copilot”一栏）的模型按 Copilot 返回的能力来定。模型本身能看图（2026-12-08 实测中转 Fable 正确识别图片颜色）。绕过方法有两种：用 Anthropic 的 Claude 插件，它的界面能贴图，也读同一个配置目录；或者在智能体里给出图片的文件路径，让 Claude 用读文件工具去读。
+
 **`/` 列表里的 skill。** VS Code 自己扫描 `~/.agents/skills`、`~/.copilot/skills`、`~/.claude/skills` 与工作区的同名目录（路径写死，不看 `CLAUDE_CONFIG_DIR`），再只显示 Claude 进程自己报告可用的那些。Claude 从 `CLAUDE_CONFIG_DIR/skills` 加载 skill，且**只认真目录**：整个 `skills` 是一个软链接时不加载；真目录里每个 skill 是软链接则可以。skill 只在 Claude 进程启动时读取，修好后要等新进程才生效。带数字前缀的 `/<编号>:<名字>` 是 VS Code 注入的本地插件（`agentPlugins/vscode-synced-customization-…`），与配置目录无关。
 
 **上下文窗口按 Claude 是否认识模型名来定。** 经中转时，Claude 认识的模型按官方窗口处理（Fable、Opus 5.5、Sonnet 5.5 均为 1M）；不认识的模型名按 200K 处理，约 177K 时自动压缩。VS Code 智能体用的 Claude 是 2.1.304，早于 Fable 5.2（需 2.1.321），所以不认识 `claude-fable-5-2`。这个版本里，`CLAUDE_CODE_MAX_CONTEXT_TOKENS` 对 `claude-` 开头的未知模型名不起作用（需 2.1.324）；可靠的办法是在模型名后加 `[1m]`。加了后缀的模型名按 1M 处理，发送前去掉后缀并带上 1M 的 beta 头。实测（2026-12-06）：中转对带此头、输入 47.7 万 token 的 Fable 请求正常作答。
