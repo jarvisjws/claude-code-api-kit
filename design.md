@@ -41,15 +41,17 @@ date: 2026-12-05
 
 | 用法 | 配置目录 | 怎么选中 |
 | --- | --- | --- |
-| VS Code 的两个 Claude · 自定义 API | `~/.claude-api` | 登录时由 LaunchAgent 执行 `launchctl setenv CLAUDE_CONFIG_DIR <~/.claude-api 的绝对路径>` |
+| VS Code 的两个 Claude · 自定义 API | `~/.claude-vscode-api` | 登录时由 LaunchAgent 执行 `launchctl setenv CLAUDE_CONFIG_DIR <~/.claude-vscode-api 的绝对路径>` |
 | CLI · 自定义 API | 启动器为它单独指定的目录 | 启动器调用下面的接口取 Key 与配置 |
 | CLI · 官方账号 | `~/.claude`（只放账号登录与模型规则，不放中转认证） | 启动器显式设 `CLAUDE_CONFIG_DIR` |
 
-凡自行指定 `CLAUDE_CONFIG_DIR` 的启动器不受 launchd 全局值影响；未指定的 Claude 都落到 `~/.claude-api`。
+目录按 `~/.claude-<哪里用>-<怎么认证>` 命名，换 Key 不改目录；`~/.claude` 是 VS Code 写死的默认目录，不改。旧版用 `~/.claude-api`，新版发现它时会提示搬到新位置，不会自动搬。
 
-**`~/.claude-api/skills`：** 真目录，每个 skill 一个链接，与 `~/.claude/skills` 同源，由生成 skill 入口的同一个程序维护，保证与 skill 体系一致。
+凡自行指定 `CLAUDE_CONFIG_DIR` 的启动器不受 launchd 全局值影响；未指定的 Claude 都落到 `~/.claude-vscode-api`。
 
-**`~/.claude-api/settings.json`：** 按 `当前API配置基线.md`——`env` 里 `ANTHROPIC_BASE_URL`、各 `ANTHROPIC_DEFAULT_*_MODEL` 与 `_NAME`（`MODELS` 中上下文 ≥ 1M 的模型名自动加 `[1m]`；`config` 输出的 `id` 不带后缀）；`availableModels`；Key 用 `apiKeyHelper` 调 `claude-api key`，不写 `ANTHROPIC_AUTH_TOKEN`；不加 `modelPicker`（会与内置项重复）。`projects/` 改为该目录自有，不再链接到 `~/.claude/projects`。
+**`~/.claude-vscode-api/skills`：** 真目录，每个 skill 一个链接，与 `~/.claude/skills` 同源，由生成 skill 入口的同一个程序维护，保证与 skill 体系一致。
+
+**`~/.claude-vscode-api/settings.json`：** 按 `当前API配置基线.md`——`env` 里 `ANTHROPIC_BASE_URL`、各 `ANTHROPIC_DEFAULT_*_MODEL` 与 `_NAME`（`MODELS` 中上下文 ≥ 1M 的模型名自动加 `[1m]`；`config` 输出的 `id` 不带后缀）；`availableModels`；Key 用 `apiKeyHelper` 调 `claude-api key`，不写 `ANTHROPIC_AUTH_TOKEN`；不加 `modelPicker`（会与内置项重复）。`projects/` 改为该目录自有，不再链接到 `~/.claude/projects`。
 
 **对外接口（供任何启动器调用）：**
 
@@ -64,13 +66,13 @@ date: 2026-12-05
 
 ## 3. 关键取舍
 
-- **launchd 全局变量，而不是 `~/.zshrc` 片段或插件设置。** 片段只在从 Dock 打开时生效，用终端 `code` 打开会悄悄退回 `~/.claude`；插件设置管不到智能体。全局变量对两个 Claude、任何打开方式都生效；代价是所有未自行指定目录的 Claude 都会用 `~/.claude-api`，这正是想要的。
+- **launchd 全局变量，而不是 `~/.zshrc` 片段或插件设置。** 片段只在从 Dock 打开时生效，用终端 `code` 打开会悄悄退回 `~/.claude`；插件设置管不到智能体。全局变量对两个 Claude、任何打开方式都生效；代价是所有未自行指定目录的 Claude 都会用 `~/.claude-vscode-api`，这正是想要的。
 - **`apiKeyHelper` 而不是 `env` 里的令牌。** Key 不进文件、不进工具环境；中转两种请求头都接受。
 - **放弃切换脚本。** 共享文件会被 Claude 写回，脚本切换天生不稳。
 
 ## 4. 怎么验证
 
-1. 运行中抓 VS Code 智能体的 Claude 进程：`for p in $(pgrep -f 'agent-host/sdk-cache/claude'); do ps eww -o command= -p $p | tr ' ' '\n' | grep '^CLAUDE_CONFIG_DIR='; done`，应为 `~/.claude-api` 的绝对路径；从 Dock、从终端 `code` 各打开一次 VS Code 测。
+1. 运行中抓 VS Code 智能体的 Claude 进程：`for p in $(pgrep -f 'agent-host/sdk-cache/claude'); do ps eww -o command= -p $p | tr ' ' '\n' | grep '^CLAUDE_CONFIG_DIR='; done`，应为 `~/.claude-vscode-api` 的绝对路径；从 Dock、从终端 `code` 各打开一次 VS Code 测。
 2. VS Code 智能体模型列表为三个带星号的模型，回复来自 `claude-fable-5-2`。
 3. 临时改 `~/.claude/settings.json` 后重开 VS Code，列表不变。
 4. `claude-api config | python3 -m json.tool` 合法且 `interface` 为 1；`claude-api key | wc -c` 非零且无其他输出。

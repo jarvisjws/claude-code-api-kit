@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-API_DIR="$HOME/.claude-api"
+API_DIR="$HOME/.claude-vscode-api"
 ZSHRC="$HOME/.zshrc"
 
 echo "=== VS Code Agent (Claude) 接入 Fable API 安装脚本 ==="
@@ -86,8 +86,8 @@ else
 # >>> claude-api >>>
 # Managed by claude-api. Applies only while VS Code reads its environment.
 if [ -n "$VSCODE_RESOLVING_ENVIRONMENT" ]; then 
-  export CLAUDE_CONFIG_DIR="$HOME/.claude-api"
-elif [ "$TERM_PROGRAM" = vscode ] && [ "$CLAUDE_CONFIG_DIR" = "$HOME/.claude-api" ]; then 
+  export CLAUDE_CONFIG_DIR="$HOME/.claude-vscode-api"
+elif [ "$TERM_PROGRAM" = vscode ] && [ "$CLAUDE_CONFIG_DIR" = "$HOME/.claude-vscode-api" ]; then 
   unset CLAUDE_CONFIG_DIR
 fi
 # <<< claude-api <<<
@@ -109,5 +109,5 @@ echo "  - Claude Fable 5.2* 能正常使用"
 echo "  - 旧会话能正常打开"
 echo
 echo "卸载："
-echo "  - 删除配置：rm -rf ~/.claude-api"
+echo "  - 删除配置：rm -rf ~/.claude-vscode-api"
 echo "  - 删除钩子：编辑 ~/.zshrc，删除 claude-api 标记块"

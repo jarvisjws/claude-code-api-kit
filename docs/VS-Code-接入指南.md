@@ -34,7 +34,7 @@ cd claude-code-api-kit
 
 **特性：**
 - 官方模型和 API 模型共存，互不影响
-- 配置隔离（`~/.claude-api/`），不污染账号配置
+- 配置隔离（`~/.claude-vscode-api/`），不污染账号配置
 - 旧会话自动兼容
 - 1M 上下文窗口
 
@@ -50,12 +50,12 @@ cd claude-code-api-kit
 ### 1. 创建配置目录
 
 ```bash
-mkdir -p ~/.claude-api
+mkdir -p ~/.claude-vscode-api
 ```
 
 ### 2. 配置 API 设置
 
-创建 `~/.claude-api/settings.json`：
+创建 `~/.claude-vscode-api/settings.json`：
 
 ```json
 {
@@ -86,7 +86,7 @@ mkdir -p ~/.claude-api
 让新旧会话数据共享：
 
 ```bash
-ln -s ~/.claude/projects ~/.claude-api/projects
+ln -s ~/.claude/projects ~/.claude-vscode-api/projects
 ```
 
 ### 4. 添加环境变量钩子
@@ -97,8 +97,8 @@ ln -s ~/.claude/projects ~/.claude-api/projects
 # >>> claude-api >>>
 # Managed by claude-api. Applies only while VS Code reads its environment.
 if [ -n "$VSCODE_RESOLVING_ENVIRONMENT" ]; then 
-  export CLAUDE_CONFIG_DIR="$HOME/.claude-api"
-elif [ "$TERM_PROGRAM" = vscode ] && [ "$CLAUDE_CONFIG_DIR" = "$HOME/.claude-api" ]; then 
+  export CLAUDE_CONFIG_DIR="$HOME/.claude-vscode-api"
+elif [ "$TERM_PROGRAM" = vscode ] && [ "$CLAUDE_CONFIG_DIR" = "$HOME/.claude-vscode-api" ]; then 
   unset CLAUDE_CONFIG_DIR
 fi
 # <<< claude-api <<<
@@ -139,7 +139,7 @@ fi
 ### 1. 移除配置
 
 ```bash
-rm -rf ~/.claude-api
+rm -rf ~/.claude-vscode-api
 ```
 
 ### 2. 移除钩子
@@ -157,7 +157,7 @@ rm -rf ~/.claude-api
 **原因：** 配置未生效
 
 **解决：**
-1. 检查 `~/.claude-api/settings.json` 是否存在且格式正确
+1. 检查 `~/.claude-vscode-api/settings.json` 是否存在且格式正确
 2. 检查 `~/.zshrc` 钩子是否添加
 3. 完全重启 VS Code（Cmd+Q）
 
@@ -183,12 +183,12 @@ rm -rf ~/.claude-api
 
 **解决：**
 ```bash
-ls -la ~/.claude-api/projects
+ls -la ~/.claude-vscode-api/projects
 # 应显示 -> /Users/YOUR_USERNAME/.claude/projects
 
 # 如果不是软链接，重新创建：
-rm -rf ~/.claude-api/projects
-ln -s ~/.claude/projects ~/.claude-api/projects
+rm -rf ~/.claude-vscode-api/projects
+ln -s ~/.claude/projects ~/.claude-vscode-api/projects
 ```
 
 ## 技术说明
@@ -199,7 +199,7 @@ ln -s ~/.claude/projects ~/.claude-api/projects
 ~/.claude/              官方账号配置
   └── projects/         会话数据（真实存储）
 
-~/.claude-api/          API 配置（独立）
+~/.claude-vscode-api/          API 配置（独立）
   ├── projects/         → ~/.claude/projects（软链接）
   └── settings.json     API 配置
 ```

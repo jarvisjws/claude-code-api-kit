@@ -3,7 +3,7 @@
 
 set -e
 
-API_DIR="$HOME/.claude-api"
+API_DIR="$HOME/.claude-vscode-api"
 PASS=0
 FAIL=0
 

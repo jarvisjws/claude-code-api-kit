@@ -8,7 +8,7 @@ It is **added next to** what you already have: Claude models that VS Code provid
 
 ## What it does
 
-All settings live in their own folder, `~/.claude-api`. Claude Code reads exactly one config folder per session, so nothing that uses the normal folder (`~/.claude`) is affected.
+All settings live in their own folder, `~/.claude-vscode-api`. Claude Code reads exactly one config folder per session, so nothing that uses the normal folder (`~/.claude`) is affected.
 
 | Where | How you use it |
 | --- | --- |
@@ -36,8 +36,8 @@ In API mode:
 
 It asks for the key once (stored in the Keychain as `claude-api-key`, not shown on screen), then:
 
-1. writes `~/.claude-api` (settings, its own Claude Code, a record of what was changed);
-2. installs a login item (`~/Library/LaunchAgents/local.claude-api.config-dir.plist`) that sets the session variable `CLAUDE_CONFIG_DIR=~/.claude-api` at every login, so VS Code's Claude agent and the Claude extension read that folder however VS Code is opened; launchers that pick their own folder are not affected (an older `~/.zshrc` block is removed);
+1. writes `~/.claude-vscode-api` (settings, its own Claude Code, a record of what was changed);
+2. installs a login item (`~/Library/LaunchAgents/local.claude-api.config-dir.plist`) that sets the session variable `CLAUDE_CONFIG_DIR=~/.claude-vscode-api` at every login, so VS Code's Claude agent and the Claude extension read that folder however VS Code is opened; launchers that pick their own folder are not affected (an older `~/.zshrc` block is removed);
 3. links the command to `~/.local/bin/claude-api` if that folder exists.
 
 Then **quit VS Code completely and open it again** (Dock, Finder or `code` in a terminal).
@@ -57,7 +57,7 @@ claude-api status
 | `claude-api status` | everything this kit touched, and whether it works |
 | `claude-api update` | update API mode's own Claude Code |
 | `claude-api install` | run again after changing the key or options |
-| `claude-api uninstall` | undo everything; history stays in `~/.claude-api` (`--purge` deletes it and the Keychain item) |
+| `claude-api uninstall` | undo everything; history stays in `~/.claude-vscode-api` (`--purge` deletes it and the Keychain item) |
 | `claude-api key` | print only the key (for `apiKeyHelper` or another launcher) |
 | `claude-api config` | print JSON: `interface` (now 1), `base_url`, `default_model`, `models`; `interface` goes up on incompatible changes |
 

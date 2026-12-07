@@ -8,7 +8,7 @@ English: [README.md](README.md)
 
 ## 做了什么
 
-所有设置放在独立目录 `~/.claude-api`。Claude Code 每个会话只读一个配置目录，所以用默认目录（`~/.claude`）的一切都不受影响。
+所有设置放在独立目录 `~/.claude-vscode-api`。Claude Code 每个会话只读一个配置目录，所以用默认目录（`~/.claude`）的一切都不受影响。
 
 | 在哪用 | 怎么用 |
 | --- | --- |
@@ -36,8 +36,8 @@ API 模式下：
 
 它会让你粘贴一次 Key（存进钥匙串，名为 `claude-api-key`，屏幕不显示），然后：
 
-1. 写好 `~/.claude-api`（设置、自己的 Claude Code、改动记录）；
-2. 装一个登录项（`~/Library/LaunchAgents/local.claude-api.config-dir.plist`），每次登录时设好系统环境变量 `CLAUDE_CONFIG_DIR=~/.claude-api`，让 VS Code 的 Claude 智能体与 Claude 扩展都读这个目录——不论 VS Code 怎么打开；自行指定目录的启动器不受影响（旧版装在 `~/.zshrc` 的片段会被移除）；
+1. 写好 `~/.claude-vscode-api`（设置、自己的 Claude Code、改动记录）；
+2. 装一个登录项（`~/Library/LaunchAgents/local.claude-api.config-dir.plist`），每次登录时设好系统环境变量 `CLAUDE_CONFIG_DIR=~/.claude-vscode-api`，让 VS Code 的 Claude 智能体与 Claude 扩展都读这个目录——不论 VS Code 怎么打开；自行指定目录的启动器不受影响（旧版装在 `~/.zshrc` 的片段会被移除）；
 3. 如果有 `~/.local/bin`，把命令链接为 `~/.local/bin/claude-api`。
 
 然后**完全退出 VS Code，再打开**（Dock、Finder 或终端 `code` 都可以）。
@@ -57,7 +57,7 @@ claude-api status
 | `claude-api status` | 列出本工具改过的所有地方及是否正常 |
 | `claude-api update` | 更新 API 模式自己的 Claude Code |
 | `claude-api install` | 换 Key 或改选项后再运行一次 |
-| `claude-api uninstall` | 全部撤销；历史记录保留在 `~/.claude-api`（`--purge` 连同钥匙串条目一起删除） |
+| `claude-api uninstall` | 全部撤销；历史记录保留在 `~/.claude-vscode-api`（`--purge` 连同钥匙串条目一起删除） |
 | `claude-api key` | 只输出 Key（供 `apiKeyHelper` 或其他启动器调用） |
 | `claude-api config` | 输出 JSON：`interface`（现为 1）、`base_url`、`default_model`、`models`；格式不兼容地改动时 `interface` 加一 |
 

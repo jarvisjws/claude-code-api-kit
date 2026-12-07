@@ -9,11 +9,16 @@
 #   claude-api key                  print only the API key, for apiKeyHelper or another launcher
 #   claude-api config               print JSON (interface 1): base_url, default_model, models
 #
-# Environment for tests: CLAUDE_API_HOME (default ~/.claude-api), CLAUDE_API_RC (shell file),
+# Environment for tests: CLAUDE_API_HOME (default ~/.claude-vscode-api), CLAUDE_API_RC (shell file),
 # CLAUDE_API_AGENTS (LaunchAgents folder), CLAUDE_API_NO_LAUNCHCTL=1 (do not touch launchd).
 set -euo pipefail
 
-API_HOME="${CLAUDE_API_HOME:-$HOME/.claude-api}"
+# Named for who uses it: VS Code's Claude, on an API key. Older installs used ~/.claude-api.
+API_HOME="${CLAUDE_API_HOME:-$HOME/.claude-vscode-api}"
+if [ -z "${CLAUDE_API_HOME:-}" ] && [ ! -e "$API_HOME" ] && [ -d "$HOME/.claude-api" ]; then
+  echo "claude-api: this kit's folder is now $API_HOME. Quit VS Code, run: mv ~/.claude-api $API_HOME; then: claude-api install --claude $API_HOME/runtime/node_modules/@anthropic-ai/claude-code/bin/claude.exe" >&2
+  exit 1
+fi
 CONFIG="$API_HOME/config"
 MANIFEST="$API_HOME/install.json"
 RUNTIME="$API_HOME/runtime"
