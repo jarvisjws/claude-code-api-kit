@@ -22,6 +22,9 @@ updated: 2026-12-08
 
 ✓ 目录改名 `~/.claude-vscode-api`，本机已搬（旧位置暂留过渡链接）
 
+✓ 智能体贴图：`claude-api vscode-images on`，12-08 实测 Fable 能读图（VS Code 1.149.0）；VS Code 更新后要再运行一次
+✓ VS Code 已用 `~/.claude-vscode-api`，过渡链接已删
+
 ## 下一步
 
 1. 重开 VS Code 的 Claude 会话，确认 Fable 会话按 1M 工作（验收 7 的后半）。
@@ -30,7 +33,6 @@ updated: 2026-12-08
 
 ## 待定
 
-- 智能体面板给中转模型贴图（需求成果 8）：先查 Copilot 一栏自带模型声明能看图的路线；若只能修改 VS Code，等 Walter 确认是否放宽“不做什么”第 1 条。
 
 ## 卡在哪
 
